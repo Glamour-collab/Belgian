@@ -325,18 +325,29 @@
     function trackContact(buttonName) {
       if (window.ttq && typeof window.ttq.track === "function") {
         window.ttq.track("Contact", {
+          content_id: "whatsapp_lead",
+          content_type: "product",
           content_name: buttonName,
           marketer_code: marketerCode || "direct"
         });
       }
     }
 
-    primary.addEventListener("click", function () {
-      trackContact("WhatsApp Inquiry");
+    /* ضمان وصول الإشارة قبل الانتقال لواتساب */
+    function handleWhatsAppClick(e, url, buttonName) {
+      e.preventDefault();
+      trackContact(buttonName);
+      setTimeout(function () {
+        window.location.href = url;
+      }, 250);
+    }
+
+    primary.addEventListener("click", function (e) {
+      handleWhatsAppClick(e, primary.href, "WhatsApp Order");
     });
 
-    secondary.addEventListener("click", function () {
-      trackContact("WhatsApp Order");
+    secondary.addEventListener("click", function (e) {
+      handleWhatsAppClick(e, secondary.href, "WhatsApp Inquiry");
     });
 
   </script>
