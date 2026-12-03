@@ -274,6 +274,36 @@
     /* الزر الثاني = رسالة الاستفسار */
     secondary.href = whatsappUrl(MESSAGE_INQUIRY);
 
+    /* إنشاء معرف فريد للزائر وتشفيره بصيغة SHA-256 */
+    function getOrCreateVisitorId() {
+      const storageKey = "gb_visitor_uid";
+      let uid = "";
+      try {
+        uid = localStorage.getItem(storageKey) || "";
+        if (!uid) {
+          uid = (window.crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : ("gb_" + Date.now() + "_" + Math.random().toString(36).slice(2, 11));
+          localStorage.setItem(storageKey, uid);
+        }
+      } catch (e) {
+        uid = "gb_" + Date.now() + "_" + Math.random().toString(36).slice(2, 11);
+      }
+      return uid.trim().toLowerCase();
+    }
+
+    async function sha256Hex(str) {
+      if (window.crypto && window.crypto.subtle) {
+        const msgBuffer = new TextEncoder().encode(str);
+        const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        return hashArray.map(function (b) {
+          return b.toString(16).padStart(2, "0");
+        }).join("");
+      }
+      return "";
+    }
+
     /* تحميل TikTok Pixel مرة واحدة */
     !function (w, d, t) {
       w.TiktokAnalyticsObject = t;
@@ -317,9 +347,25 @@
       };
 
       ttq.load("DBORA73C77U0SUQ3RGEG");
-      ttq.page();
 
     }(window, document, "ttq");
+
+    /* ربط معرف الزائر المشفر وإرسال PageView */
+    const rawVisitorId = getOrCreateVisitorId();
+    const hashedVisitorIdPromise = sha256Hex(rawVisitorId);
+
+    hashedVisitorIdPromise.then(function (hashedId) {
+      if (window.ttq) {
+        if (hashedId && typeof window.ttq.identify === "function") {
+          window.ttq.identify({
+            external_id: hashedId
+          });
+        }
+        if (typeof window.ttq.page === "function") {
+          window.ttq.page();
+        }
+      }
+    });
 
     /* تسجيل Contact عند الضغط على الزر */
     function trackContact(buttonName) {
