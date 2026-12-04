@@ -367,22 +367,35 @@
       }
     });
 
-    /* تسجيل Contact عند الضغط على الزر */
-    function trackContact(buttonName) {
+    /* تسجيل InitiateCheckout و Contact عند الضغط */
+    function trackWhatsAppEvents(buttonName) {
       if (window.ttq && typeof window.ttq.track === "function") {
+
+        /* هدف تحسين حملة المبيعات */
+        window.ttq.track("InitiateCheckout", {
+          content_id: "whatsapp_lead",
+          content_type: "product",
+          content_name: buttonName,
+          marketer_code: marketerCode || "direct"
+        });
+
+        /* قياس نقرات التواصل */
         window.ttq.track("Contact", {
           content_id: "whatsapp_lead",
           content_type: "product",
           content_name: buttonName,
           marketer_code: marketerCode || "direct"
         });
+
       }
     }
 
-    /* ضمان وصول الإشارة قبل الانتقال لواتساب */
+    /* إرسال الحدثين قبل الانتقال إلى واتساب */
     function handleWhatsAppClick(e, url, buttonName) {
       e.preventDefault();
-      trackContact(buttonName);
+
+      trackWhatsAppEvents(buttonName);
+
       setTimeout(function () {
         window.location.href = url;
       }, 250);
