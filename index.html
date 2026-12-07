@@ -548,7 +548,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         window.ttq.track(eventName, payload);
       }
 
-      /* 3. التقاط وحفظ معاملات الإحالة (ref, ttclid, utm) */
+      /* 3. التقاط معاملات الإحالة ومنع استخدام كود مسوّق قديم */
       const params = new URLSearchParams(window.location.search);
       const storage = window.localStorage;
       const session = window.sessionStorage;
@@ -563,7 +563,10 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         try { return storage.getItem("gb_" + key) || ""; } catch (e) { return ""; }
       }
 
-      const marketerCode = getPersistedParam("ref");
+      /* قراءة كود المسوّق من الرابط الحالي فقط */
+      const marketerCode = (params.get("ref") || "").trim().toLowerCase();
+
+      /* الاحتفاظ ببيانات TikTok والإحالات التسويقية الأخرى */
       const ttclid = getPersistedParam("ttclid");
       const utmSource = getPersistedParam("utm_source");
       const utmCampaign = getPersistedParam("utm_campaign");
