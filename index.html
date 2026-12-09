@@ -27,13 +27,62 @@
   <script>
     const TIKTOK_PIXEL_ID = "DBORA73C77U0SUQ3RGEG";
 
+    function generateEventId(prefix) {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return prefix + "_" + window.crypto.randomUUID();
+      }
+      return prefix + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 11);
+    }
+
+    function getCookieValue(name) {
+      const match = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
+      return match ? decodeURIComponent(match[2]) : "";
+    }
+
+    function sendServerEvent(eventName, eventId, extraProps, userData) {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const testCode = params.get("test_event_code") || "";
+        const ttclid = params.get("ttclid") || (function() { try { return localStorage.getItem("gb_ttclid") || ""; } catch(e) { return ""; } })();
+        const ttp = getCookieValue("_ttp");
+
+        const payload = {
+          event: eventName,
+          event_id: eventId,
+          url: window.location.href,
+          properties: extraProps || {}
+        };
+
+        if (ttclid) payload.ttclid = ttclid;
+        if (ttp) payload.ttp = ttp;
+        if (userData && userData.external_id) payload.external_id = userData.external_id;
+        if (testCode) payload.test_event_code = testCode;
+
+        const bodyStr = JSON.stringify(payload);
+
+        if (navigator.sendBeacon) {
+          const blob = new Blob([bodyStr], { type: "application/json" });
+          navigator.sendBeacon("/api/track", blob);
+        } else {
+          fetch("/api/track", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: bodyStr,
+            keepalive: true
+          }).catch(function () {});
+        }
+      } catch (e) {}
+    }
+
     !function (w, d, t) {
       w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(
 var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script")
 ;n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};
 
+      const pageEventId = generateEventId("pv");
       ttq.load(TIKTOK_PIXEL_ID);
-      ttq.page();
+      ttq.page({}, { event_id: pageEventId });
+      sendServerEvent("PageView", pageEventId, {});
     }(window, document, 'ttq');
   </script>
   <!-- TikTok Pixel Code End -->
@@ -499,7 +548,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
   </div>
 
   <!-- =========================================================
-       GLAMOUR CONVERSION & ATTRIBUTION ENGINE (FINAL ULTIMATE)
+       GLAMOUR CONVERSION & ATTRIBUTION ENGINE (BROWSER + CAPI)
        ========================================================= -->
   <script>
     (function () {
@@ -518,12 +567,14 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         clickCooldownMs: 2000
       };
 
-      /* 2. دوال تتبع TikTok Pixel مع مصفوفة contents الكاملة */
+      /* 2. بيانات المنتج الأساسية */
       const PRODUCT_ITEM = {
         content_id: "glamour_beauty_wa",
         content_type: "product",
         content_name: "Glamour Beauty"
       };
+
+      let hashedExternalId = "";
 
       function canTrackTikTok() {
         return (
@@ -534,8 +585,9 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         );
       }
 
-      function trackTikTokEvent(eventName, extraParams) {
-        if (!canTrackTikTok()) return;
+      /* إرسال الحدث للمتصفح (Pixel) والسيرفر (CAPI) بنفس الـ event_id لمنع التكرار */
+      function trackDualEvent(eventName, extraParams) {
+        const eventId = generateEventId(eventName.toLowerCase());
         const payload = Object.assign(
           {
             content_type: PRODUCT_ITEM.content_type,
@@ -545,10 +597,17 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
           },
           extraParams || {}
         );
-        window.ttq.track(eventName, payload);
+
+        if (canTrackTikTok()) {
+          window.ttq.track(eventName, payload, { event_id: eventId });
+        }
+
+        if (typeof sendServerEvent === "function") {
+          sendServerEvent(eventName, eventId, payload, { external_id: hashedExternalId });
+        }
       }
 
-      /* 3. التقاط معاملات الإحالة ومنع استخدام كود مسوّق قديم */
+      /* 3. التقاط معاملات الإحالة */
       const params = new URLSearchParams(window.location.search);
       const storage = window.localStorage;
       const session = window.sessionStorage;
@@ -563,10 +622,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         try { return storage.getItem("gb_" + key) || ""; } catch (e) { return ""; }
       }
 
-      /* قراءة كود المسوّق من الرابط الحالي فقط */
       const marketerCode = (params.get("ref") || "").trim().toLowerCase();
-
-      /* الاحتفاظ ببيانات TikTok والإحالات التسويقية الأخرى */
       const ttclid = getPersistedParam("ttclid");
       const utmSource = getPersistedParam("utm_source");
       const utmCampaign = getPersistedParam("utm_campaign");
@@ -605,6 +661,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
 
       const visitorId = getOrCreateVisitorId();
       sha256Hex(visitorId).then(function (hex) {
+        hashedExternalId = hex || "";
         if (hex && canTrackTikTok() && typeof window.ttq.identify === "function") {
           window.ttq.identify({ external_id: hex });
         }
@@ -614,7 +671,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
       var vcFired = false;
       try { vcFired = session.getItem("gb_vc_fired") === "1"; } catch (e) {}
       if (!vcFired) {
-        trackTikTokEvent("ViewContent", {
+        trackDualEvent("ViewContent", {
           marketer_code: activeMarketerCode
         });
         try { session.setItem("gb_vc_fired", "1"); } catch (e) {}
@@ -667,11 +724,6 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         }
         lastConversionTime = now;
 
-        if (!canTrackTikTok()) {
-          btn.href = targetUrl;
-          return;
-        }
-
         e.preventDefault();
         if (isRedirecting) return;
         isRedirecting = true;
@@ -687,8 +739,8 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         if (utmCampaign) eventParams.utm_campaign = utmCampaign;
         if (utmContent) eventParams.utm_content = utmContent;
 
-        trackTikTokEvent("InitiateCheckout", eventParams);
-        trackTikTokEvent("Contact", eventParams);
+        trackDualEvent("InitiateCheckout", eventParams);
+        trackDualEvent("Contact", eventParams);
 
         setTimeout(function () {
           isRedirecting = false;
