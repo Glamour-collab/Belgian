@@ -1,0 +1,9 @@
+{
+  "name": "belgian",
+  "main": "_worker.js",
+  "compatibility_date": "2026-12-09",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS"
+  }
+}
