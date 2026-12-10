@@ -7,29 +7,6 @@ export default {
       try {
         const data = await request.json();
 
-        // 2. التحقق من رمز Turnstile عبر siteverify
-        const turnstileToken = data["cf-turnstile-response"];
-        if (env.TURNSTILE_SECRET_KEY && turnstileToken) {
-          const clientIP = request.headers.get("CF-Connecting-IP") || "";
-          const verifyRes = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              secret: env.TURNSTILE_SECRET_KEY,
-              response: turnstileToken,
-              remoteip: clientIP
-            })
-          });
-          const verifyOutcome = await verifyRes.json();
-          if (!verifyOutcome.success) {
-            console.error("Turnstile failed:", JSON.stringify(verifyOutcome));
-            return new Response(
-              JSON.stringify({ status: "error", message: "Turnstile verification failed" }),
-              { status: 403, headers: { "Content-Type": "application/json" } }
-            );
-          }
-        }
-
         const pixelId = env.TIKTOK_PIXEL_ID || "DBORA73C77U0SUQ3RGEG";
         const accessToken = env.TIKTOK_ACCESS_TOKEN;
 
@@ -108,7 +85,7 @@ export default {
       }
     }
 
-    // 3. عرض ملفات الموقع الثابتة (index.html)
+    // 2. عرض ملفات الموقع الثابتة (index.html)
     return env.ASSETS.fetch(request);
   }
 };
