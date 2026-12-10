@@ -2,21 +2,14 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    // 1. استقبال طلبات التتبع القادمة من الصفحة (TikTok Events API)
-    if (request.method === "POST" && url.pathname === "/api/track") {
+    // معالجة طلبات التتبع السيرفري القادمة من الموقع
+    if (url.pathname === "/api/track" && request.method === "POST") {
       try {
-        const data = await request.json();
+        const body = await request.json();
 
-        const pixelId = env.TIKTOK_PIXEL_ID || "DBORA73C77U0SUQ3RGEG";
-        const accessToken = env.TIKTOK_ACCESS_TOKEN;
-
-        if (!accessToken) {
-          console.error("Missing TIKTOK_ACCESS_TOKEN in Worker environment variables");
-          return new Response(
-            JSON.stringify({ status: "error", message: "Missing TIKTOK_ACCESS_TOKEN" }),
-            { status: 500, headers: { "Content-Type": "application/json" } }
-          );
-        }
+        // وضع التوكن ورقم البكسل مباشرة لتجنب أخطاء قراءة المتغيرات
+        const accessToken = "dffedb39c1f6542095949a2cee96e9c0c25d8d69";
+        const pixelCode = "DBORA73C77U0SUQ3RGEG";
 
         const clientIp =
           request.headers.get("CF-Connecting-IP") ||
@@ -24,71 +17,80 @@ export default {
           "";
         const userAgent = request.headers.get("User-Agent") || "";
 
-        // بناء كائن الحدث وفق بنية TikTok Events API v1.3 الصحيحة
-        const eventItem = {
-          event: data.event || "PageView",
+        const eventData = {
+          event: body.event || "PageView",
           event_time: Math.floor(Date.now() / 1000),
-          event_id: data.event_id || crypto.randomUUID(),
+          event_id: body.event_id || crypto.randomUUID(),
           user: {
             ip: clientIp,
-            user_agent: userAgent
+            user_agent: userAgent,
+            external_id: body.external_id || undefined,
+            ttclid: body.ttclid || undefined,
+            ttp: body.ttp || undefined,
           },
           page: {
-            url: data.url || request.headers.get("Referer") || url.origin
+            url: body.url || request.headers.get("Referer") || "",
           },
-          properties: data.properties || {}
+          properties: body.properties || {},
         };
 
-        if (data.ttclid) eventItem.user.ttclid = data.ttclid;
-        if (data.ttp) eventItem.user.ttp = data.ttp;
-        if (data.external_id) eventItem.user.external_id = data.external_id;
-
-        const eventPayload = {
+        const payload = {
           event_source: "web",
-          event_source_id: pixelId,
-          data: [eventItem]
+          event_source_id: pixelCode,
+          data: [eventData],
         };
 
-        if (data.test_event_code) {
-          eventPayload.test_event_code = data.test_event_code;
+        // تمرير كود الاختبار إذا كان موجوداً
+        if (body.test_event_code) {
+          payload.test_event_code = body.test_event_code;
         }
 
-        const ttResponse = await fetch("https://business-api.tiktok.com/open_api/v1.3/event/track/", {
-          method: "POST",
-          headers: {
-            "Access-Token": accessToken,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(eventPayload)
-        });
+        const tiktokResponse = await fetch(
+          "https://business-api.tiktok.com/open_api/v1.3/event/track/",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Access-Token": accessToken,
+            },
+            body: JSON.stringify(payload),
+          }
+        );
 
-        const ttResult = await ttResponse.json();
+        const result = await tiktokResponse.json();
 
-        if (!ttResponse.ok || ttResult.code !== 0) {
-          console.error("TikTok API Error:", JSON.stringify(ttResult));
-          return new Response(JSON.stringify({ status: "error", tiktok: ttResult }), {
-            status: 502,
-            headers: { "Content-Type": "application/json" }
-          });
+        if (!tiktokResponse.ok || (result.code && result.code !== 0)) {
+          console.error("TikTok API Error:", JSON.stringify(result));
+          return new Response(
+            JSON.stringify({ success: false, error: result }),
+            {
+              status: 502,
+              headers: { "Content-Type": "application/json" },
+            }
+          );
         }
 
-        return new Response(JSON.stringify({ status: "ok", tiktok: ttResult }), {
+        return new Response(JSON.stringify({ success: true, result }), {
           status: 200,
-          headers: { "Content-Type": "application/json" }
+          headers: { "Content-Type": "application/json" },
         });
       } catch (err) {
-        console.error("Worker Track Exception:", err.message);
-        return new Response(JSON.stringify({ status: "error", message: err.message }), {
-          status: 500,
-          headers: { "Content-Type": "application/json" }
-        });
+        console.error("Worker Tracking Error:", err.message);
+        return new Response(
+          JSON.stringify({ success: false, error: err.message }),
+          {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          }
+        );
       }
     }
 
-    // 2. تمرير باقي الطلبات بأمان
-    if (env && env.ASSETS) {
+    // تمرير باقي الطلبات لملفات الموقع الثابتة (index.html)
+    if (env.ASSETS) {
       return env.ASSETS.fetch(request);
     }
-    return fetch(request);
-  }
+
+    return new Response("Not Found", { status: 404 });
+  },
 };
