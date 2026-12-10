@@ -2,95 +2,97 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    // استقبال بيانات الأحداث المرسلة من الموقع عبر طلب POST
-    if (request.method === 'POST' && url.pathname === '/api/track') {
+    // 1. استقبال طلبات التتبع القادمة من الصفحة (TikTok Events API)
+    if (request.method === "POST" && url.pathname === "/api/track") {
       try {
-        const body = await request.json();
+        const data = await request.json();
 
-        // الحصول على بيانات الزائر (IP و User-Agent) لرفع جودة التتبع
-        const clientIp = request.headers.get('cf-connecting-ip') || '';
-        const userAgent = request.headers.get('user-agent') || '';
+        const pixelId = env.TIKTOK_PIXEL_ID || "DBORA73C77U0SUQ3RGEG";
+        const accessToken = env.TIKTOK_ACCESS_TOKEN;
 
-        // التحقق من رمز Cloudflare Turnstile إذا تم إرساله من الواجهة
-        const turnstileToken = body['cf-turnstile-response'] || body.turnstileToken || body.token;
-        if (turnstileToken && env.TURNSTILE_SECRET_KEY) {
-          const verifyForm = new FormData();
-          verifyForm.append('secret', env.TURNSTILE_SECRET_KEY);
-          verifyForm.append('response', turnstileToken);
-          verifyForm.append('remoteip', clientIp);
-
-          const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-            method: 'POST',
-            body: verifyForm
-          });
-          const verifyData = await verifyRes.json();
-
-          if (!verifyData.success) {
-            return new Response(JSON.stringify({ success: false, error: 'Turnstile verification failed' }), {
-              status: 403,
-              headers: { 'Content-Type': 'application/json' }
-            });
-          }
+        if (!accessToken) {
+          return new Response(
+            JSON.stringify({ status: "error", message: "Missing TIKTOK_ACCESS_TOKEN" }),
+            { status: 500, headers: { "Content-Type": "application/json" } }
+          );
         }
-        
-        const pixelCode = "DBORA73C77U0SUQ3RGEG";
-        const accessToken = "fc59c1c6de1be020947fe20abf1c7f5da6613541";
 
-        // تجهيز البيانات بصيغة TikTok Events API v1.3
-        const tiktokPayload = {
-          event_source: "web",
-          event_source_id: pixelCode,
-          data: [
-            {
-              event: body.event || "PageView",
-              event_time: Math.floor(Date.now() / 1000),
-              event_id: body.event_id || crypto.randomUUID(),
-              user: {
-                ip: clientIp,
-                user_agent: userAgent,
-                ...(body.ttclid && { ttclid: body.ttclid }),
-                ...(body.ttp && { ttp: body.ttp }),
-                ...(body.external_id && { external_id: body.external_id })
-              },
-              page: {
-                url: body.url || request.headers.get('referer') || url.origin
-              },
-              properties: body.properties || {}
-            }
-          ]
+        const clientIp =
+          request.headers.get("CF-Connecting-IP") ||
+          request.headers.get("X-Forwarded-For") ||
+          "";
+        const userAgent = request.headers.get("User-Agent") || "";
+
+        const eventPayload = {
+          pixel_code: pixelId,
+          event: data.event || "PageView",
+          event_id: data.event_id || crypto.randomUUID(),
+          timestamp: new Date().toISOString(),
+          context: {
+            page: {
+              url: data.url || request.headers.get("Referer") || url.origin,
+            },
+            user: {
+              external_id: data.external_id || undefined,
+              ttclid: data.ttclid || undefined,
+              ip: clientIp,
+              user_agent: userAgent,
+            },
+          },
+          properties: data.properties || {},
         };
 
-        // إذا كنت تختبر الأحداث حالياً، يمكنك إرسال رمز الاختبار من الواجهة
-        if (body.test_event_code) {
-          tiktokPayload.test_event_code = body.test_event_code;
+        // إضافة كود الاختبار إذا كان مضافاً في إعدادات البيئة
+        if (env.TIKTOK_TEST_EVENT_CODE) {
+          eventPayload.test_event_code = env.TIKTOK_TEST_EVENT_CODE;
         }
 
-        // إرسال الحدث إلى خوادم تيك توك
-        const tiktokResponse = await fetch('https://business-api.tiktok.com/open_api/v1.3/event/track/', {
-          method: 'POST',
-          headers: {
-            'Access-Token': accessToken,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(tiktokPayload)
-        });
+        const ttResponse = await fetch(
+          "https://business-api.tiktok.com/open_api/v1.3/pixel/track/",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Access-Token": accessToken,
+            },
+            body: JSON.stringify(eventPayload),
+          }
+        );
 
-        const result = await tiktokResponse.json();
+        const ttResult = await ttResponse.json();
 
-        return new Response(JSON.stringify({ success: true, tiktok: result }), {
+        return new Response(JSON.stringify({ status: "ok", tiktok: ttResult }), {
           status: 200,
-          headers: { 'Content-Type': 'application/json' }
+          headers: {
+            "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": "*",
+          },
         });
-
       } catch (err) {
-        return new Response(JSON.stringify({ success: false, error: err.message }), {
-          status: 500,
-          headers: { 'Content-Type': 'application/json' }
-        });
+        return new Response(
+          JSON.stringify({ status: "error", message: err.message }),
+          { status: 500, headers: { "Content-Type": "application/json" } }
+        );
       }
     }
 
-    // عرض ملفات الموقع الأساسية (HTML/CSS/JS) لأي طلبات أخرى
-    return env.ASSETS.fetch(request);
-  }
+    // 2. معالجة طلبات CORS المسبقة (OPTIONS)
+    if (request.method === "OPTIONS" && url.pathname === "/api/track") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type",
+        },
+      });
+    }
+
+    // 3. تمرير باقي الطلبات لملفات الموقع الأساسية (index.html)
+    if (env && env.ASSETS) {
+      return env.ASSETS.fetch(request);
+    }
+
+    return new Response("Not Found", { status: 404 });
+  },
 };
