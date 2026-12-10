@@ -23,9 +23,6 @@
   <!-- Embedded Luxury SVG Favicon (Zero External Requests) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2316111a' stroke='%23d9b88c' stroke-width='2.5'/%3E%3Cpath d='M32 14L35.5 28.5L50 32L35.5 35.5L32 50L28.5 35.5L14 32L28.5 28.5Z' fill='none' stroke='%23f0d9b8' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23d9b88c'/%3E%3C/svg%3E">
 
-  <!-- Cloudflare Turnstile Script -->
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-
   <!-- TikTok Pixel Code Start -->
   <script>
     const TIKTOK_PIXEL_ID = "DBORA73C77U0SUQ3RGEG";
@@ -42,26 +39,12 @@
       return match ? decodeURIComponent(match[2]) : "";
     }
 
-    function getTurnstileToken() {
-      try {
-        if (window.turnstile && typeof window.turnstile.getResponse === "function") {
-          const response = window.turnstile.getResponse();
-          if (response) return response;
-        }
-        const input = document.querySelector('input[name="cf-turnstile-response"]');
-        return input ? input.value : "";
-      } catch (e) {
-        return "";
-      }
-    }
-
     function sendServerEvent(eventName, eventId, extraProps, userData) {
       try {
         const params = new URLSearchParams(window.location.search);
         const testCode = params.get("test_event_code") || "";
         const ttclid = params.get("ttclid") || (function() { try { return localStorage.getItem("gb_ttclid") || ""; } catch(e) { return ""; } })();
         const ttp = getCookieValue("_ttp");
-        const turnstileToken = getTurnstileToken();
 
         const payload = {
           event: eventName,
@@ -74,7 +57,6 @@
         if (ttp) payload.ttp = ttp;
         if (userData && userData.external_id) payload.external_id = userData.external_id;
         if (testCode) payload.test_event_code = testCode;
-        if (turnstileToken) payload["cf-turnstile-response"] = turnstileToken;
 
         const bodyStr = JSON.stringify(payload);
 
@@ -422,9 +404,6 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         </span>
         <span class="whatsapp-text">للطلب اضغط هنا</span>
       </a>
-
-      <!-- Cloudflare Turnstile Widget -->
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAGogReshNXD4-zso" data-theme="dark" style="margin-top: 14px; display: flex; justify-content: center;"></div>
 
       <div class="response-note">
         <span class="online-dot" aria-hidden="true"></span>
