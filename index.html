@@ -42,12 +42,26 @@
       return match ? decodeURIComponent(match[2]) : "";
     }
 
+    function getTurnstileToken() {
+      try {
+        if (window.turnstile && typeof window.turnstile.getResponse === "function") {
+          const response = window.turnstile.getResponse();
+          if (response) return response;
+        }
+        const input = document.querySelector('input[name="cf-turnstile-response"]');
+        return input ? input.value : "";
+      } catch (e) {
+        return "";
+      }
+    }
+
     function sendServerEvent(eventName, eventId, extraProps, userData) {
       try {
         const params = new URLSearchParams(window.location.search);
         const testCode = params.get("test_event_code") || "";
         const ttclid = params.get("ttclid") || (function() { try { return localStorage.getItem("gb_ttclid") || ""; } catch(e) { return ""; } })();
         const ttp = getCookieValue("_ttp");
+        const turnstileToken = getTurnstileToken();
 
         const payload = {
           event: eventName,
@@ -60,6 +74,7 @@
         if (ttp) payload.ttp = ttp;
         if (userData && userData.external_id) payload.external_id = userData.external_id;
         if (testCode) payload.test_event_code = testCode;
+        if (turnstileToken) payload["cf-turnstile-response"] = turnstileToken;
 
         const bodyStr = JSON.stringify(payload);
 
