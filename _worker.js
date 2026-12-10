@@ -85,7 +85,10 @@ export default {
       }
     }
 
-    // 2. عرض ملفات الموقع الثابتة (index.html)
-    return env.ASSETS.fetch(request);
+    // 2. تمرير باقي الطلبات بأمان
+    if (env && env.ASSETS) {
+      return env.ASSETS.fetch(request);
+    }
+    return fetch(request);
   }
 };
