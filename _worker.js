@@ -5,7 +5,30 @@ export default {
     // معالجة طلبات التتبع السيرفري القادمة من الموقع
     if (url.pathname === "/api/track" && request.method === "POST") {
       try {
-        const body = await request.json();
+        // قراءة النص أولاً لتجنب خطأ 500 إذا كان الطلب فارغاً من بوتات الفحص
+        const rawBody = await request.text();
+        if (!rawBody) {
+          return new Response(
+            JSON.stringify({ success: false, error: "Empty request body" }),
+            {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            }
+          );
+        }
+
+        let body;
+        try {
+          body = JSON.parse(rawBody);
+        } catch (e) {
+          return new Response(
+            JSON.stringify({ success: false, error: "Invalid JSON" }),
+            {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            }
+          );
+        }
 
         // وضع التوكن ورقم البيكسل مباشرة لتجنب أخطاء قراءة المتغيرات
         const accessToken = env.TIKTOK_ACCESS_TOKEN || "dffedb39c1f6542095949a2cee96e9c0c25d8d69";
@@ -59,6 +82,7 @@ export default {
         );
 
         const result = await tiktokResponse.json();
+        console.log("TikTok API Response:", JSON.stringify(result));
 
         if (!tiktokResponse.ok || (result.code && result.code !== 0)) {
           console.error("TikTok API Error:", JSON.stringify(result));
