@@ -6,13 +6,35 @@ export default {
     if (request.method === 'POST' && url.pathname === '/api/track') {
       try {
         const body = await request.json();
-        
-        const pixelCode = "DBORA73C77U0SUQ3RGEG";
-        const accessToken = "fc59c1c6de1be020947fe20abf1c7f5da6613541";
 
         // الحصول على بيانات الزائر (IP و User-Agent) لرفع جودة التتبع
         const clientIp = request.headers.get('cf-connecting-ip') || '';
         const userAgent = request.headers.get('user-agent') || '';
+
+        // التحقق من رمز Cloudflare Turnstile إذا تم إرساله من الواجهة
+        const turnstileToken = body['cf-turnstile-response'] || body.turnstileToken || body.token;
+        if (turnstileToken && env.TURNSTILE_SECRET_KEY) {
+          const verifyForm = new FormData();
+          verifyForm.append('secret', env.TURNSTILE_SECRET_KEY);
+          verifyForm.append('response', turnstileToken);
+          verifyForm.append('remoteip', clientIp);
+
+          const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+            method: 'POST',
+            body: verifyForm
+          });
+          const verifyData = await verifyRes.json();
+
+          if (!verifyData.success) {
+            return new Response(JSON.stringify({ success: false, error: 'Turnstile verification failed' }), {
+              status: 403,
+              headers: { 'Content-Type': 'application/json' }
+            });
+          }
+        }
+        
+        const pixelCode = "DBORA73C77U0SUQ3RGEG";
+        const accessToken = "fc59c1c6de1be020947fe20abf1c7f5da6613541";
 
         // تجهيز البيانات بصيغة TikTok Events API v1.3
         const tiktokPayload = {
