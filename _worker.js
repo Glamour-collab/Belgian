@@ -7,14 +7,15 @@ export default {
       try {
         const body = await request.json();
 
-        // وضع التوكن ورقم البكسل مباشرة لتجنب أخطاء قراءة المتغيرات
-        const accessToken = "dffedb39c1f6542095949a2cee96e9c0c25d8d69";
-        const pixelCode = "DBORA73C77U0SUQ3RGEG";
+        // وضع التوكن ورقم البيكسل مباشرة لتجنب أخطاء قراءة المتغيرات
+        const accessToken = env.TIKTOK_ACCESS_TOKEN || "dffedb39c1f6542095949a2cee96e9c0c25d8d69";
+        const pixelCode = env.TIKTOK_PIXEL_ID || "DBORA73C77U0SUQ3RGEG";
 
         const clientIp =
           request.headers.get("CF-Connecting-IP") ||
           request.headers.get("X-Forwarded-For") ||
           "";
+
         const userAgent = request.headers.get("User-Agent") || "";
 
         const eventData = {
@@ -91,6 +92,6 @@ export default {
       return env.ASSETS.fetch(request);
     }
 
-    return new Response("Not Found", { status: 404 });
+    return fetch(request);
   },
 };
