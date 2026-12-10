@@ -585,15 +585,30 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         );
       }
 
+      /* 3. التقاط معاملات الإحالة */
+      const params = new URLSearchParams(window.location.search);
+      const storage = window.localStorage;
+      const session = window.sessionStorage;
+
+      const rawPriceParam = parseFloat(params.get("value") || params.get("price") || "");
+      const eventValue = (!isNaN(rawPriceParam) && rawPriceParam > 0) ? rawPriceParam : 1;
+      const eventCurrency = "USD";
+
       /* إرسال الحدث للمتصفح (Pixel) والسيرفر (CAPI) بنفس الـ event_id لمنع التكرار */
       function trackDualEvent(eventName, extraParams) {
         const eventId = generateEventId(eventName.toLowerCase());
+        const itemWithPrice = Object.assign({}, PRODUCT_ITEM, {
+          price: eventValue,
+          quantity: 1
+        });
         const payload = Object.assign(
           {
             content_type: PRODUCT_ITEM.content_type,
             content_id: PRODUCT_ITEM.content_id,
             content_name: PRODUCT_ITEM.content_name,
-            contents: [PRODUCT_ITEM]
+            contents: [itemWithPrice],
+            value: eventValue,
+            currency: eventCurrency
           },
           extraParams || {}
         );
@@ -606,11 +621,6 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
           sendServerEvent(eventName, eventId, payload, { external_id: hashedExternalId });
         }
       }
-
-      /* 3. التقاط معاملات الإحالة */
-      const params = new URLSearchParams(window.location.search);
-      const storage = window.localStorage;
-      const session = window.sessionStorage;
 
       function getPersistedParam(key) {
         const val = params.get(key);
