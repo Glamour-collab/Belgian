@@ -648,7 +648,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         activeMarketerCode = marketerCode;
       }
 
-      /* 4. المطابقة المتقدمة المشفرة (SHA-256 external_id) */
+      /* 4 + 5. المطابقة المتقدمة المشفرة (SHA-256 external_id) وإرسال ViewContent بعد اكتمال التشفير */
       function getOrCreateVisitorId() {
         const key = "gb_vid";
         let vid = "";
@@ -675,17 +675,16 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         if (hex && canTrackTikTok() && typeof window.ttq.identify === "function") {
           window.ttq.identify({ external_id: hex });
         }
-      });
 
-      /* 5. حدث مشاهدة الصفحة/المنتج مرة واحدة فقط لكل جلسة */
-      var vcFired = false;
-      try { vcFired = session.getItem("gb_vc_fired") === "1"; } catch (e) {}
-      if (!vcFired) {
-        trackDualEvent("ViewContent", {
-          marketer_code: activeMarketerCode
-        });
-        try { session.setItem("gb_vc_fired", "1"); } catch (e) {}
-      }
+        var vcFired = false;
+        try { vcFired = session.getItem("gb_vc_fired") === "1"; } catch (e) {}
+        if (!vcFired) {
+          trackDualEvent("ViewContent", {
+            marketer_code: activeMarketerCode
+          });
+          try { session.setItem("gb_vc_fired", "1"); } catch (e) {}
+        }
+      });
 
       /* 6. بناء روابط واتساب المخصصة لكل زر */
       const cleanPhone = targetPhone.replace(/[^0-9]/g, "");
