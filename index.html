@@ -39,11 +39,28 @@
       return match ? decodeURIComponent(match[2]) : "";
     }
 
+    function captureTtclid() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlTtclid = (params.get("ttclid") || "").trim();
+        if (urlTtclid) {
+          try { localStorage.setItem("gb_ttclid", urlTtclid); } catch (e) {}
+          document.cookie = "ttclid=" + encodeURIComponent(urlTtclid) + "; path=/; max-age=2592000; SameSite=Lax";
+          return urlTtclid;
+        }
+        const stored = (function () { try { return localStorage.getItem("gb_ttclid") || ""; } catch (e) { return ""; } })();
+        if (stored) return stored;
+        return getCookieValue("ttclid") || "";
+      } catch (e) {
+        return "";
+      }
+    }
+
     function sendServerEvent(eventName, eventId, extraProps, userData) {
       try {
         const params = new URLSearchParams(window.location.search);
         const testCode = params.get("test_event_code") || "";
-        const ttclid = params.get("ttclid") || (function() { try { return localStorage.getItem("gb_ttclid") || ""; } catch(e) { return ""; } })();
+        const ttclid = captureTtclid();
         const ttp = getCookieValue("_ttp");
 
         const payload = {
@@ -79,6 +96,7 @@
 var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script")
 ;n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};
 
+      captureTtclid();
       const pageEventId = generateEventId("pv");
       ttq.load(TIKTOK_PIXEL_ID);
       ttq.page({}, { event_id: pageEventId });
@@ -623,10 +641,10 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         }
       }
 
-      function getPersistedParam(key) {
+      function getPersistedParam(key, preserveCase) {
         const val = params.get(key);
         if (val) {
-          const clean = val.trim().toLowerCase();
+          const clean = preserveCase ? val.trim() : val.trim().toLowerCase();
           try { storage.setItem("gb_" + key, clean); } catch (e) {}
           return clean;
         }
@@ -634,10 +652,10 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
       }
 
       const marketerCode = (params.get("ref") || "").trim().toLowerCase();
-      const ttclid = getPersistedParam("ttclid");
-      const utmSource = getPersistedParam("utm_source");
-      const utmCampaign = getPersistedParam("utm_campaign");
-      const utmContent = getPersistedParam("utm_content");
+      const ttclid = getPersistedParam("ttclid", true) || (typeof captureTtclid === "function" ? captureTtclid() : "");
+      const utmSource = getPersistedParam("utm_source", false);
+      const utmCampaign = getPersistedParam("utm_campaign", false);
+      const utmContent = getPersistedParam("utm_content", false);
 
       let targetPhone = defaultPhone;
       let displayCode = "";
