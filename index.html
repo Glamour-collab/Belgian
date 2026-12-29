@@ -667,7 +667,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         activeMarketerCode = marketerCode;
       }
 
-      /* 4 + 5. المطابقة المتقدمة المشفرة (SHA-256 external_id) وإرسال ViewContent بعد اكتمال التشفير */
+      /* 4 + 5. إرسال ViewContent فوراً مع content_id ثم ربط المطابقة المتقدمة (SHA-256 external_id) */
       function getOrCreateVisitorId() {
         const key = "gb_vid";
         let vid = "";
@@ -689,19 +689,20 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
       }
 
       const visitorId = getOrCreateVisitorId();
+
+      var vcFired = false;
+      try { vcFired = session.getItem("gb_vc_fired") === "1"; } catch (e) {}
+      if (!vcFired) {
+        trackDualEvent("ViewContent", {
+          marketer_code: activeMarketerCode
+        });
+        try { session.setItem("gb_vc_fired", "1"); } catch (e) {}
+      }
+
       sha256Hex(visitorId).then(function (hex) {
         hashedExternalId = hex || "";
         if (hex && canTrackTikTok() && typeof window.ttq.identify === "function") {
           window.ttq.identify({ external_id: hex });
-        }
-
-        var vcFired = false;
-        try { vcFired = session.getItem("gb_vc_fired") === "1"; } catch (e) {}
-        if (!vcFired) {
-          trackDualEvent("ViewContent", {
-            marketer_code: activeMarketerCode
-          });
-          try { session.setItem("gb_vc_fired", "1"); } catch (e) {}
         }
       });
 
