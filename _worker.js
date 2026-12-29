@@ -1,5 +1,5 @@
 async function sha256Hex(value) {
-  const normalized = String(value).trim().toLowerCase();
+  const normalized = String(value || "").trim().toLowerCase();
   if (!normalized) return "";
   const data = new TextEncoder().encode(normalized);
   const digest = await crypto.subtle.digest("SHA-256", data);
@@ -9,15 +9,31 @@ async function sha256Hex(value) {
 }
 
 function normalizePhone(phone) {
-  const digits = String(phone).replace(/\D+/g, "");
+  const digits = String(phone || "").replace(/\D+/g, "");
   return digits.length >= 7 ? digits : "";
+}
+
+function normalizeEventName(name) {
+  const clean = String(name || "PageView").trim();
+  const map = {
+    "view content": "ViewContent",
+    viewcontent: "ViewContent",
+    "initiate checkout": "InitiateCheckout",
+    initiatecheckout: "InitiateCheckout",
+    "add to cart": "AddToCart",
+    addtocart: "AddToCart",
+    contact: "Contact",
+    purchase: "Purchase",
+    pageview: "PageView",
+    "page view": "PageView",
+  };
+  return map[clean.toLowerCase()] || clean;
 }
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    // معالجة طلبات التتبع السيرفري القادمة من الموقع
     if (url.pathname === "/api/track" && request.method === "POST") {
       try {
         const rawBody = await request.text();
@@ -38,9 +54,15 @@ export default {
           );
         }
 
-        const accessToken =
-          env.TIKTOK_ACCESS_TOKEN || "dffedb39c1f6542095949a2cee96e9c0c25d8d69";
+        const accessToken = env.TIKTOK_ACCESS_TOKEN;
         const pixelCode = env.TIKTOK_PIXEL_ID || "DBORA73C77U0SUQ3RGEG";
+
+        if (!accessToken) {
+          return new Response(
+            JSON.stringify({ success: false, error: "Missing TIKTOK_ACCESS_TOKEN" }),
+            { status: 500, headers: { "Content-Type": "application/json" } }
+          );
+        }
 
         const rawIp =
           request.headers.get("CF-Connecting-IP") ||
@@ -48,10 +70,9 @@ export default {
           "";
         const userAgent = request.headers.get("User-Agent") || "";
 
-        const eventName = body.event || "PageView";
+        const eventName = normalizeEventName(body.event || body.event_name);
         const props = Object.assign({}, body.properties || {});
 
-        // فرض وجود content_id و contents في أحداث المنتج لمنع تنبيهات النقص
         const needsContentId = [
           "ViewContent",
           "InitiateCheckout",
@@ -61,11 +82,13 @@ export default {
         ].includes(eventName);
 
         if (needsContentId) {
-          const contentId =
-            (typeof props.content_id === "string" && props.content_id.trim()) ||
+          const rawContentId =
+            props.content_id ||
+            (Array.isArray(props.contents) && props.contents[0]?.content_id) ||
             "glamour_beauty_wa";
-          const value =
-            typeof props.value === "number" && props.value > 0 ? props.value : 1;
+          const contentId = String(rawContentId).trim() || "glamour_beauty_wa";
+          const numericValue = Number(props.value);
+          const value = Number.isFinite(numericValue) && numericValue > 0 ? numericValue : 1;
 
           props.content_id = contentId;
           props.content_type = props.content_type || "product";
@@ -84,25 +107,20 @@ export default {
               },
             ];
           } else {
-            props.contents = props.contents.map(function (item) {
+            props.contents = props.contents.map((item) => {
               const entry = Object.assign({}, item || {});
-              entry.content_id = entry.content_id || contentId;
+              const itemPrice = Number(entry.price);
+              const itemQty = Number(entry.quantity);
+              entry.content_id = String(entry.content_id || contentId).trim() || contentId;
               entry.content_type = entry.content_type || props.content_type;
               entry.content_name = entry.content_name || props.content_name;
-              entry.price =
-                typeof entry.price === "number" && entry.price > 0
-                  ? entry.price
-                  : value;
-              entry.quantity =
-                typeof entry.quantity === "number" && entry.quantity > 0
-                  ? entry.quantity
-                  : 1;
+              entry.price = Number.isFinite(itemPrice) && itemPrice > 0 ? itemPrice : value;
+              entry.quantity = Number.isFinite(itemQty) && itemQty > 0 ? itemQty : 1;
               return entry;
             });
           }
         }
 
-        // بناء كائن user بدون حقول فارغة + تشفير اختياري للبريد والهاتف
         const incomingUser =
           body.user && typeof body.user === "object" ? body.user : {};
         const user = {};
@@ -113,9 +131,9 @@ export default {
         const ttclid = body.ttclid || incomingUser.ttclid;
         const ttp = body.ttp || incomingUser.ttp;
 
-        if (externalId) user.external_id = externalId;
-        if (ttclid) user.ttclid = ttclid;
-        if (ttp) user.ttp = ttp;
+        if (externalId) user.external_id = String(externalId);
+        if (ttclid) user.ttclid = String(ttclid);
+        if (ttp) user.ttp = String(ttp);
 
         const rawEmail = body.email || incomingUser.email;
         if (typeof rawEmail === "string" && rawEmail.trim()) {
@@ -186,7 +204,6 @@ export default {
       }
     }
 
-    // تمرير باقي الطلبات لملفات الموقع الثابتة
     if (env.ASSETS) {
       return env.ASSETS.fetch(request);
     }
