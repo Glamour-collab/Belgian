@@ -8,6 +8,10 @@ async function sha256Hex(value) {
     .join("");
 }
 
+function isSha256Hex(value) {
+  return /^[a-f0-9]{64}$/i.test(String(value || "").trim());
+}
+
 function normalizePhone(phone) {
   const digits = String(phone || "").replace(/\D+/g, "");
   return digits.length >= 7 ? digits : "";
@@ -90,6 +94,14 @@ export default {
         const eventName = normalizeEventName(body.event || body.event_name);
         const props = Object.assign({}, body.properties || {});
 
+        // تثبيت كود المسوق قادماً من body.ref أو properties.marketer_code
+        const refCode = String(
+          body.ref || props.marketer_code || "direct"
+        )
+          .trim()
+          .toLowerCase();
+        props.marketer_code = refCode || "direct";
+
         const needsContentId = [
           "ViewContent",
           "InitiateCheckout",
@@ -152,13 +164,20 @@ export default {
         const ttclid = body.ttclid || incomingUser.ttclid;
         const ttp = body.ttp || incomingUser.ttp;
 
-        if (externalId) user.external_id = String(externalId);
-        if (ttclid) user.ttclid = String(ttclid);
-        if (ttp) user.ttp = String(ttp);
+        if (externalId) {
+          const cleanExt = String(externalId).trim().toLowerCase();
+          user.external_id = isSha256Hex(cleanExt)
+            ? cleanExt
+            : await sha256Hex(cleanExt);
+        }
+        if (ttclid) user.ttclid = String(ttclid).trim();
+        if (ttp) user.ttp = String(ttp).trim();
 
         const rawEmail = body.email || incomingUser.email;
         if (typeof rawEmail === "string" && rawEmail.trim()) {
-          const hashedEmail = await sha256Hex(rawEmail);
+          const hashedEmail = isSha256Hex(rawEmail)
+            ? rawEmail.trim().toLowerCase()
+            : await sha256Hex(rawEmail);
           if (hashedEmail) user.email = hashedEmail;
         }
 
@@ -166,15 +185,18 @@ export default {
         if (typeof rawPhone === "string" || typeof rawPhone === "number") {
           const normalizedPhone = normalizePhone(rawPhone);
           if (normalizedPhone) {
-            const hashedPhone = await sha256Hex(normalizedPhone);
+            const hashedPhone = isSha256Hex(normalizedPhone)
+              ? normalizedPhone.toLowerCase()
+              : await sha256Hex(normalizedPhone);
             if (hashedPhone) user.phone_number = hashedPhone;
           }
         }
 
+        const eventId = String(body.event_id || "").trim() || crypto.randomUUID();
         const eventData = {
           event: eventName,
           event_time: Math.floor(Date.now() / 1000),
-          event_id: body.event_id || crypto.randomUUID(),
+          event_id: eventId,
           user,
           page: {
             url: body.url || request.headers.get("Referer") || "",
@@ -189,7 +211,7 @@ export default {
         };
 
         if (body.test_event_code) {
-          payload.test_event_code = body.test_event_code;
+          payload.test_event_code = String(body.test_event_code).trim();
         }
 
         const tiktokResponse = await fetch(
@@ -224,7 +246,10 @@ export default {
           return jsonResponse({ success: false, error: result }, 502);
         }
 
-        return jsonResponse({ success: true, result }, 200);
+        return jsonResponse(
+          { success: true, event_id: eventId, ref: refCode, result },
+          200
+        );
       } catch (err) {
         return jsonResponse(
           {
