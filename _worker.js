@@ -94,10 +94,7 @@ export default {
         const eventName = normalizeEventName(body.event || body.event_name);
         const props = Object.assign({}, body.properties || {});
 
-        // تثبيت كود المسوق قادماً من body.ref أو properties.marketer_code
-        const refCode = String(
-          body.ref || props.marketer_code || "direct"
-        )
+        const refCode = String(body.ref || props.marketer_code || "direct")
           .trim()
           .toLowerCase();
         props.marketer_code = refCode || "direct";
