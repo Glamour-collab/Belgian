@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#0B1120">
+    <meta name="theme-color" content="#0B1220">
     <title>لوحة التحكم | Belgian Store</title>
     <style>
         :root {
@@ -20,8 +20,8 @@
             --danger: #F87171;
             --danger-bg: rgba(239, 68, 68, 0.14);
             --danger-border: rgba(248, 113, 113, 0.35);
-            --radius: 14px;
-            --radius-sm: 10px;
+            --radius-main: 18px;
+            --radius-field: 12px;
         }
 
         *, *::before, *::after {
@@ -33,9 +33,9 @@
         body {
             background-color: var(--bg-body);
             color: var(--text-main);
-            font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
-            line-height: 1.65;
-            padding: 18px 14px calc(64px + env(safe-area-inset-bottom));
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.7;
+            padding: 24px 16px calc(72px + env(safe-area-inset-bottom));
             -webkit-font-smoothing: antialiased;
         }
 
@@ -57,67 +57,73 @@
 
         .login-box {
             background: var(--bg-card);
-            padding: 30px 22px;
-            border-radius: var(--radius);
+            padding: 34px 26px;
+            border-radius: var(--radius-main);
             border: 1px solid var(--border-color);
             width: 100%;
-            max-width: 350px;
+            max-width: 360px;
             text-align: center;
-            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
         }
 
         .login-box h2 {
-            font-size: 1.25rem;
+            font-size: 1.35rem;
             font-weight: 800;
-            margin-bottom: 6px;
+            margin-bottom: 8px;
         }
 
         .login-box p {
             color: var(--text-muted);
-            font-size: 0.88rem;
-            margin-bottom: 20px;
+            font-size: 0.9rem;
+            margin-bottom: 24px;
         }
 
         header {
             text-align: center;
-            margin-bottom: 22px;
+            margin-bottom: 28px;
         }
 
         .header-row {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
-            margin-bottom: 10px;
+            gap: 12px;
+            margin-bottom: 12px;
             flex-wrap: wrap;
         }
 
         header h1 {
-            font-size: 1.3rem;
+            font-size: 1.4rem;
             font-weight: 800;
-            letter-spacing: -0.2px;
+            letter-spacing: -0.3px;
         }
 
         .pin-btn {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
             color: var(--text-muted);
-            font-size: 0.78rem;
+            font-size: 0.8rem;
             font-weight: 600;
-            padding: 5px 10px;
+            padding: 6px 14px;
             border-radius: 999px;
             cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .pin-btn:hover {
+            border-color: #3B82F6;
+            color: #FFFFFF;
         }
 
         .status-badge {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            padding: 7px 15px;
+            padding: 8px 18px;
             border-radius: 999px;
-            font-size: 0.84rem;
+            font-size: 0.88rem;
             color: var(--text-muted);
         }
 
@@ -126,7 +132,6 @@
             font-weight: 700;
         }
 
-        /* إطارات مميزة لكل قسم بدون أي تداخل */
         .card {
             --frame-accent: #3B82F6;
             --frame-soft: rgba(59, 130, 246, 0.14);
@@ -135,11 +140,11 @@
             overflow: hidden;
             background: linear-gradient(180deg, rgba(17, 24, 39, 0.98) 0%, #0E1524 100%);
             border: 1px solid var(--frame-border);
-            border-radius: 18px;
-            padding: 20px 18px 18px;
-            margin-bottom: 22px;
+            border-radius: var(--radius-main);
+            padding: 24px 20px 20px;
+            margin-bottom: 28px;
             box-shadow:
-                0 12px 28px rgba(0, 0, 0, 0.38),
+                0 16px 36px rgba(0, 0, 0, 0.42),
                 inset 0 1px 0 rgba(255, 255, 255, 0.05);
         }
 
@@ -149,50 +154,45 @@
             top: 0;
             inset-inline: 0;
             height: 4px;
-            background: linear-gradient(90deg, var(--frame-accent), transparent 92%);
+            background: linear-gradient(90deg, var(--frame-accent), transparent 95%);
         }
 
         .card::after {
             content: "";
             position: absolute;
-            top: -54px;
-            inset-inline-start: -54px;
-            width: 140px;
-            height: 140px;
+            top: -60px;
+            inset-inline-start: -60px;
+            width: 160px;
+            height: 160px;
             border-radius: 50%;
             background: radial-gradient(circle, var(--frame-soft) 0%, transparent 72%);
             pointer-events: none;
         }
 
-        /* القسم 1: إعدادات المتجر الأساسية - أزرق ملكي */
         .container > section.card:nth-of-type(1) {
             --frame-accent: #3B82F6;
             --frame-soft: rgba(59, 130, 246, 0.18);
             --frame-border: rgba(59, 130, 246, 0.42);
         }
 
-        /* القسم 2: تحويل رقم المسوق - ذهبي تحذيري */
         #takeover-section {
             --frame-accent: #EAB308;
             --frame-soft: rgba(234, 179, 8, 0.18);
             --frame-border: rgba(234, 179, 8, 0.45);
         }
 
-        /* القسم 3: إضافة مسوق جديد - زمردي */
         .container > section.card:nth-of-type(3) {
             --frame-accent: #10B981;
             --frame-soft: rgba(16, 185, 129, 0.18);
             --frame-border: rgba(16, 185, 129, 0.42);
         }
 
-        /* القسم 4: إدارة المسوقين - بنفسجي */
         .container > section.card:nth-of-type(4) {
             --frame-accent: #A855F7;
             --frame-soft: rgba(168, 85, 247, 0.18);
             --frame-border: rgba(168, 85, 247, 0.42);
         }
 
-        /* القسم 5: كود الملف الجانبي - سماوي/فيروزي */
         .container > section.card:nth-of-type(5) {
             --frame-accent: #06B6D4;
             --frame-soft: rgba(6, 182, 212, 0.18);
@@ -205,15 +205,16 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
-            margin-bottom: 16px;
-            padding: 0 12px 12px 0;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-            border-inline-end: 3px solid var(--frame-accent);
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+            border-inline-end: 4px solid var(--frame-accent);
+            padding-inline-end: 14px;
         }
 
         .card-title {
-            font-size: 1rem;
+            font-size: 1.1rem;
             font-weight: 800;
             color: #FFFFFF;
         }
@@ -221,12 +222,12 @@
         .card-meta {
             position: relative;
             z-index: 1;
-            font-size: 0.74rem;
+            font-size: 0.78rem;
             font-weight: 700;
             color: var(--frame-accent);
             background: var(--frame-soft);
             border: 1px solid var(--frame-border);
-            padding: 3px 10px;
+            padding: 4px 12px;
             border-radius: 999px;
             white-space: nowrap;
         }
@@ -245,7 +246,7 @@
         .form-group {
             position: relative;
             z-index: 1;
-            margin-bottom: 14px;
+            margin-bottom: 18px;
         }
 
         .form-group:last-child {
@@ -254,23 +255,23 @@
 
         label {
             display: block;
-            font-size: 0.86rem;
+            font-size: 0.9rem;
             font-weight: 700;
-            margin-bottom: 6px;
+            margin-bottom: 8px;
             color: var(--text-main);
         }
 
         input, select, textarea {
             width: 100%;
-            min-height: 44px;
-            padding: 11px 13px;
+            min-height: 48px;
+            padding: 12px 16px;
             border: 1px solid var(--border-color);
-            border-radius: var(--radius-sm);
-            font-size: 0.94rem;
+            border-radius: var(--radius-field);
+            font-size: 0.96rem;
             color: var(--text-main);
             background: var(--bg-field);
             outline: none;
-            transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+            transition: all 0.2s ease;
         }
 
         input:focus, select:focus, textarea:focus {
@@ -281,31 +282,31 @@
 
         .row-2 {
             display: grid;
-            grid-template-columns: 106px 1fr;
-            gap: 10px;
+            grid-template-columns: 114px 1fr;
+            gap: 12px;
         }
 
         .divider {
             border: 0;
-            border-top: 1px dashed rgba(148, 163, 184, 0.22);
-            margin: 18px 0;
+            border-top: 1px dashed rgba(148, 163, 184, 0.24);
+            margin: 22px 0;
         }
 
         .btn {
             width: 100%;
-            min-height: 44px;
-            padding: 11px 14px;
+            min-height: 48px;
+            padding: 12px 18px;
             border: 1px solid transparent;
-            border-radius: var(--radius-sm);
-            font-size: 0.92rem;
+            border-radius: var(--radius-field);
+            font-size: 0.94rem;
             font-weight: 700;
             cursor: pointer;
-            transition: background-color 0.15s ease, opacity 0.15s ease;
+            transition: all 0.2s ease;
             text-align: center;
         }
 
         .btn:active {
-            opacity: 0.86;
+            transform: scale(0.98);
         }
 
         .btn-primary {
@@ -315,6 +316,7 @@
 
         .btn-primary:hover {
             background: var(--primary-hover);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
         }
 
         .btn-outline {
@@ -325,9 +327,10 @@
 
         .btn-outline:hover {
             background: var(--bg-field);
+            border-color: rgba(148, 163, 184, 0.5);
         }
 
-        /* ألوان الأزرار حسب وظيفتها بدون المساس بأي سلوك أو ID */
+        /* النسخ - سماوي */
         .btn-copy,
         .btn[onclick*="copyText"],
         .btn[onclick*="copyConfigJsDirect"],
@@ -336,16 +339,19 @@
             background: rgba(6, 182, 212, 0.16);
             color: #67E8F9;
             border-color: rgba(6, 182, 212, 0.42);
+            box-shadow: 0 2px 8px rgba(6, 182, 212, 0.15);
         }
 
         .btn[onclick*="copyText"]:hover,
         .btn[onclick*="copyConfigJsDirect"]:hover,
         .btn[onclick*="copySideFileCode"]:hover,
         .btn[onclick*="copyMarketerLink"]:hover {
-            background: rgba(6, 182, 212, 0.26);
+            background: rgba(6, 182, 212, 0.28);
             border-color: #22D3EE;
+            box-shadow: 0 4px 12px rgba(6, 182, 212, 0.25);
         }
 
+        /* المعاينة والتصدير - نيلي */
         .btn[onclick*="testMarketerLink"],
         .btn[onclick*="generateExportCode"],
         .btn[onclick*="exportBackupJson"],
@@ -354,6 +360,7 @@
             background: rgba(99, 102, 241, 0.18);
             color: #C7D2FE;
             border-color: rgba(129, 140, 248, 0.45);
+            box-shadow: 0 2px 8px rgba(99, 102, 241, 0.15);
         }
 
         .btn[onclick*="testMarketerLink"]:hover,
@@ -361,18 +368,21 @@
         .btn[onclick*="exportBackupJson"]:hover,
         .btn[onclick*="triggerBackupImport"]:hover,
         .btn[onclick*="downloadConfigFile"]:hover {
-            background: rgba(99, 102, 241, 0.28);
+            background: rgba(99, 102, 241, 0.30);
             border-color: #818CF8;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
         }
 
+        /* الإجراءات الأساسية - أخضر ساطع مع نص أبيض */
         .btn[onclick*="saveStoreSettings"],
         .btn[onclick*="addMarketer"],
         .btn[onclick*="takeoverMarketerPhone"],
         .btn[onclick*="saveMarketerEdit"],
         .btn[onclick*="checkPin"] {
             background: #10B981;
-            color: #062118;
+            color: #FFFFFF;
             border-color: #34D399;
+            box-shadow: 0 2px 10px rgba(16, 185, 129, 0.25);
         }
 
         .btn[onclick*="saveStoreSettings"]:hover,
@@ -381,20 +391,29 @@
         .btn[onclick*="saveMarketerEdit"]:hover,
         .btn[onclick*="checkPin"]:hover {
             background: #059669;
-            color: #ECFDF5;
+            border-color: #6EE7B7;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
         }
 
+        /* الإجراءات الخطيرة - أحمر */
         .btn-danger {
             background: var(--danger-bg);
             color: var(--danger);
             border-color: var(--danger-border);
+            box-shadow: 0 2px 8px rgba(239, 68, 68, 0.15);
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.25);
+            border-color: #F87171;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
         }
 
         .btn-group {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-top: 10px;
+            gap: 12px;
+            margin-top: 14px;
         }
 
         .modal {
@@ -403,7 +422,7 @@
             inset: 0;
             background: var(--bg-body);
             z-index: 900;
-            padding: 18px 14px 40px;
+            padding: 24px 16px 48px;
             overflow-y: auto;
         }
 
@@ -415,61 +434,63 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 18px;
-            padding-bottom: 12px;
+            margin-bottom: 22px;
+            padding-bottom: 14px;
             border-bottom: 1px solid var(--border-color);
         }
 
         .detail-item {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            padding: 13px 14px;
-            border-radius: var(--radius-sm);
-            margin-bottom: 10px;
+            padding: 16px 18px;
+            border-radius: var(--radius-field);
+            margin-bottom: 12px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
         }
 
         .detail-label {
-            font-size: 0.78rem;
+            font-size: 0.8rem;
             color: var(--text-muted);
-            margin-bottom: 3px;
+            margin-bottom: 4px;
         }
 
         .detail-value {
-            font-size: 0.98rem;
+            font-size: 1.02rem;
             font-weight: 700;
             word-break: break-all;
         }
 
         textarea.code-box {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 0.82rem;
+            font-size: 0.84rem;
             direction: ltr;
             text-align: left;
-            height: 210px;
+            height: 230px;
             resize: vertical;
             background: var(--bg-field);
         }
 
         .toast {
             position: fixed;
-            bottom: calc(20px + env(safe-area-inset-bottom));
+            bottom: calc(24px + env(safe-area-inset-bottom));
             left: 50%;
-            transform: translateX(-50%) translateY(10px);
-            background: #1E293B;
+            transform: translateX(-50%) translateY(12px);
+            background: #0F172A;
             color: #F8FAFC;
             border: 1px solid #334155;
-            padding: 10px 18px;
+            padding: 12px 22px;
             border-radius: 999px;
-            font-size: 0.86rem;
+            font-size: 0.88rem;
             font-weight: 600;
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.2s ease, transform 0.2s ease;
+            transition: all 0.25s ease;
             z-index: 2000;
-            max-width: calc(100% - 32px);
+            max-width: calc(100% - 36px);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
         }
 
         .toast.show {
@@ -485,7 +506,7 @@
         <h2>Belgian Store</h2>
         <p>أدخل رمز الدخول للوصول إلى اللوحة</p>
         <div class="form-group">
-            <input type="password" id="pin-input" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off" style="text-align: center; font-size: 1.4rem; letter-spacing: 8px;">
+            <input type="password" id="pin-input" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off" style="text-align: center; font-size: 1.5rem; letter-spacing: 12px;">
         </div>
         <button type="button" class="btn btn-primary" onclick="checkPin()">دخول</button>
     </div>
@@ -542,7 +563,7 @@
             <button type="button" class="btn btn-outline" onclick="triggerBackupImport()">استيراد نسخة احتياطية</button>
         </div>
         <input type="file" id="backup-file-input" accept="application/json,.json" style="display:none" onchange="handleBackupFile(event)">
-        <button type="button" class="btn btn-danger" style="margin-top: 10px;" onclick="resetEmbeddedData()">استعادة القيم المدمجة</button>
+        <button type="button" class="btn btn-danger" style="margin-top: 14px;" onclick="resetEmbeddedData()">استعادة القيم المدمجة</button>
     </section>
 
     <section class="card" id="takeover-section">
@@ -565,9 +586,9 @@
                 <button type="button" class="btn btn-primary" onclick="takeoverMarketerPhone()">تحويل رقمه إلى رقمي</button>
                 <button type="button" class="btn btn-outline" onclick="restoreTakeoverMarketer()">إرجاع رقم المسوق</button>
             </div>
-            <button type="button" class="btn btn-outline" style="margin-top: 10px;" onclick="copyConfigJsDirect()">نسخ config.js فوراً بعد التحويل</button>
-            <div class="card-meta" id="takeover-status" style="margin-top: 8px;">لا يوجد تحويل نشط لمسوق حالياً</div>
-            <div class="card-meta" id="sync-reminder" style="margin-top: 4px; color: var(--accent-gold); display: none;">تذكير: حدّث ملف config.js بجانب صفحة الهبوط لتفعيل التغيير للزوار.</div>
+            <button type="button" class="btn btn-outline" style="margin-top: 12px;" onclick="copyConfigJsDirect()">نسخ config.js فوراً بعد التحويل</button>
+            <div class="card-meta" id="takeover-status" style="margin-top: 12px;">لا يوجد تحويل نشط لمسوق حالياً</div>
+            <div class="card-meta" id="sync-reminder" style="margin-top: 6px; color: var(--accent-gold); display: none;">تذكير: حدّث ملف config.js بجانب صفحة الهبوط لتفعيل التغيير للزوار.</div>
         </div>
     </section>
 
@@ -646,8 +667,8 @@
 <div id="marketer-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="container">
         <div class="modal-header">
-            <h2 id="modal-title" style="font-size: 1.15rem; font-weight: 800;">بيانات المسوق</h2>
-            <button type="button" class="btn btn-outline" style="width: auto; min-height: 38px; padding: 6px 14px;" onclick="closeMarketerModal()">إغلاق ✕</button>
+            <h2 id="modal-title" style="font-size: 1.25rem; font-weight: 800;">بيانات المسوق</h2>
+            <button type="button" class="btn btn-outline" style="width: auto; min-height: 42px; padding: 8px 16px;" onclick="closeMarketerModal()">إغلاق ✕</button>
         </div>
 
         <div id="modal-view-mode">
@@ -665,14 +686,14 @@
             </div>
             <div class="detail-item">
                 <div class="detail-label">الرابط الكامل للمسوق</div>
-                <div class="detail-value" id="m-link" dir="ltr" style="color: var(--accent-gold); font-size: 0.9rem;"></div>
+                <div class="detail-value" id="m-link" dir="ltr" style="color: var(--accent-gold); font-size: 0.94rem;"></div>
             </div>
             <div class="detail-item">
                 <div class="detail-label">ملاحظة داخلية للمسوق</div>
                 <div class="detail-value" id="m-notes" style="font-weight: 500; color: var(--text-muted);"></div>
             </div>
 
-            <div class="btn-group" style="margin-top: 18px;">
+            <div class="btn-group" style="margin-top: 24px;">
                 <button type="button" class="btn btn-primary" onclick="copyMarketerLink()">نسخ الرابط الكامل</button>
                 <button type="button" class="btn btn-outline" onclick="testMarketerLink()">تجربة الرابط</button>
             </div>
