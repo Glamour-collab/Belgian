@@ -61,7 +61,7 @@
         const params = new URLSearchParams(window.location.search);
         const testCode = params.get("test_event_code") || "";
         const ttclid = captureTtclid();
-        const ttp = getCookieValue("_ttp");
+        const ttp = getCookieValue("_ttp") || (userData && userData.ttp) || "";
 
         const payload = {
           event: eventName,
@@ -637,7 +637,10 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         }
 
         if (typeof sendServerEvent === "function") {
-          sendServerEvent(eventName, eventId, payload, { external_id: hashedExternalId });
+          sendServerEvent(eventName, eventId, payload, {
+            external_id: hashedExternalId,
+            ttp: getCookieValue("_ttp")
+          });
         }
       }
 
