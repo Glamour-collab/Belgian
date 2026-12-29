@@ -5,15 +5,11 @@ export default {
     // معالجة طلبات التتبع السيرفري القادمة من الموقع
     if (url.pathname === "/api/track" && request.method === "POST") {
       try {
-        // قراءة النص أولاً لتجنب خطأ 500 إذا كان الطلب فارغاً من بوتات الفحص
         const rawBody = await request.text();
         if (!rawBody) {
           return new Response(
             JSON.stringify({ success: false, error: "Empty request body" }),
-            {
-              status: 400,
-              headers: { "Content-Type": "application/json" },
-            }
+            { status: 400, headers: { "Content-Type": "application/json" } }
           );
         }
 
@@ -23,39 +19,91 @@ export default {
         } catch (e) {
           return new Response(
             JSON.stringify({ success: false, error: "Invalid JSON" }),
-            {
-              status: 400,
-              headers: { "Content-Type": "application/json" },
-            }
+            { status: 400, headers: { "Content-Type": "application/json" } }
           );
         }
 
-        // وضع التوكن ورقم البيكسل مباشرة لتجنب أخطاء قراءة المتغيرات
-        const accessToken = env.TIKTOK_ACCESS_TOKEN || "dffedb39c1f6542095949a2cee96e9c0c25d8d69";
+        const accessToken =
+          env.TIKTOK_ACCESS_TOKEN || "dffedb39c1f6542095949a2cee96e9c0c25d8d69";
         const pixelCode = env.TIKTOK_PIXEL_ID || "DBORA73C77U0SUQ3RGEG";
 
-        const clientIp =
+        const rawIp =
           request.headers.get("CF-Connecting-IP") ||
-          request.headers.get("X-Forwarded-For") ||
+          (request.headers.get("X-Forwarded-For") || "").split(",")[0].trim() ||
           "";
-
         const userAgent = request.headers.get("User-Agent") || "";
 
+        const eventName = body.event || "PageView";
+        const props = Object.assign({}, body.properties || {});
+
+        // فرض وجود content_id و contents في أحداث المنتج لمنع تنبيهات النقص
+        const needsContentId = [
+          "ViewContent",
+          "InitiateCheckout",
+          "Contact",
+          "AddToCart",
+          "Purchase",
+        ].includes(eventName);
+
+        if (needsContentId) {
+          const contentId =
+            (typeof props.content_id === "string" && props.content_id.trim()) ||
+            "glamour_beauty_wa";
+          const value =
+            typeof props.value === "number" && props.value > 0 ? props.value : 1;
+
+          props.content_id = contentId;
+          props.content_type = props.content_type || "product";
+          props.content_name = props.content_name || "Glamour Beauty";
+          props.currency = props.currency || "USD";
+          props.value = value;
+
+          if (!Array.isArray(props.contents) || props.contents.length === 0) {
+            props.contents = [
+              {
+                content_id: contentId,
+                content_type: props.content_type,
+                content_name: props.content_name,
+                price: value,
+                quantity: 1,
+              },
+            ];
+          } else {
+            props.contents = props.contents.map(function (item) {
+              const entry = Object.assign({}, item || {});
+              entry.content_id = entry.content_id || contentId;
+              entry.content_type = entry.content_type || props.content_type;
+              entry.content_name = entry.content_name || props.content_name;
+              entry.price =
+                typeof entry.price === "number" && entry.price > 0
+                  ? entry.price
+                  : value;
+              entry.quantity =
+                typeof entry.quantity === "number" && entry.quantity > 0
+                  ? entry.quantity
+                  : 1;
+              return entry;
+            });
+          }
+        }
+
+        // بناء كائن user بدون حقول فارغة
+        const user = {};
+        if (rawIp) user.ip = rawIp;
+        if (userAgent) user.user_agent = userAgent;
+        if (body.external_id) user.external_id = body.external_id;
+        if (body.ttclid) user.ttclid = body.ttclid;
+        if (body.ttp) user.ttp = body.ttp;
+
         const eventData = {
-          event: body.event || "PageView",
+          event: eventName,
           event_time: Math.floor(Date.now() / 1000),
           event_id: body.event_id || crypto.randomUUID(),
-          user: {
-            ip: clientIp,
-            user_agent: userAgent,
-            external_id: body.external_id || undefined,
-            ttclid: body.ttclid || undefined,
-            ttp: body.ttp || undefined,
-          },
+          user,
           page: {
             url: body.url || request.headers.get("Referer") || "",
           },
-          properties: body.properties || {},
+          properties: props,
         };
 
         const payload = {
@@ -64,7 +112,6 @@ export default {
           data: [eventData],
         };
 
-        // تمرير كود الاختبار إذا كان موجوداً
         if (body.test_event_code) {
           payload.test_event_code = body.test_event_code;
         }
@@ -82,16 +129,11 @@ export default {
         );
 
         const result = await tiktokResponse.json();
-        console.log("TikTok API Response:", JSON.stringify(result));
 
         if (!tiktokResponse.ok || (result.code && result.code !== 0)) {
-          console.error("TikTok API Error:", JSON.stringify(result));
           return new Response(
             JSON.stringify({ success: false, error: result }),
-            {
-              status: 502,
-              headers: { "Content-Type": "application/json" },
-            }
+            { status: 502, headers: { "Content-Type": "application/json" } }
           );
         }
 
@@ -100,18 +142,14 @@ export default {
           headers: { "Content-Type": "application/json" },
         });
       } catch (err) {
-        console.error("Worker Tracking Error:", err.message);
         return new Response(
           JSON.stringify({ success: false, error: err.message }),
-          {
-            status: 500,
-            headers: { "Content-Type": "application/json" },
-          }
+          { status: 500, headers: { "Content-Type": "application/json" } }
         );
       }
     }
 
-    // تمرير باقي الطلبات لملفات الموقع الثابتة (index.html)
+    // تمرير باقي الطلبات لملفات الموقع الثابتة
     if (env.ASSETS) {
       return env.ASSETS.fetch(request);
     }
