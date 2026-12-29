@@ -39,21 +39,82 @@
       return match ? decodeURIComponent(match[2]) : "";
     }
 
+    function safeStorageGet(store, key) {
+      try { return store ? (store.getItem(key) || "") : ""; } catch (e) { return ""; }
+    }
+
+    function safeStorageSet(store, key, val) {
+      try { if (store) store.setItem(key, val); } catch (e) {}
+    }
+
     function captureTtclid() {
       try {
         const params = new URLSearchParams(window.location.search);
         const urlTtclid = (params.get("ttclid") || "").trim();
         if (urlTtclid) {
-          try { localStorage.setItem("gb_ttclid", urlTtclid); } catch (e) {}
+          safeStorageSet(window.localStorage, "gb_ttclid", urlTtclid);
           document.cookie = "ttclid=" + encodeURIComponent(urlTtclid) + "; path=/; max-age=2592000; SameSite=Lax";
           return urlTtclid;
         }
-        const stored = (function () { try { return localStorage.getItem("gb_ttclid") || ""; } catch (e) { return ""; } })();
+        const stored = safeStorageGet(window.localStorage, "gb_ttclid");
         if (stored) return stored;
         return getCookieValue("ttclid") || "";
       } catch (e) {
         return "";
       }
+    }
+
+    function getPersistedRef() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlRef = (params.get("ref") || "").trim().toLowerCase();
+        if (urlRef) {
+          safeStorageSet(window.localStorage, "gb_ref", urlRef);
+          return urlRef;
+        }
+        return (safeStorageGet(window.localStorage, "gb_ref") || "").trim().toLowerCase();
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function fallbackHashHex(str) {
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 ^= c;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 ^= c;
+        h2 = Math.imul(h2, 0x85ebca6b);
+      }
+      return ((h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0")).repeat(4);
+    }
+
+    async function computeExternalId() {
+      const cachedHash = safeStorageGet(window.localStorage, "gb_ext_id_sha256");
+      if (cachedHash && cachedHash.length >= 32) return cachedHash;
+
+      let vid = safeStorageGet(window.localStorage, "gb_vid");
+      if (!vid) {
+        vid = "gb_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
+        safeStorageSet(window.localStorage, "gb_vid", vid);
+      }
+
+      let hex = "";
+      try {
+        if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+          const buf = new TextEncoder().encode(vid);
+          const hash = await window.crypto.subtle.digest("SHA-256", buf);
+          hex = Array.from(new Uint8Array(hash)).map(function (b) {
+            return b.toString(16).padStart(2, "0");
+          }).join("");
+        }
+      } catch (e) {}
+
+      if (!hex) hex = fallbackHashHex(vid);
+      safeStorageSet(window.localStorage, "gb_ext_id_sha256", hex);
+      return hex;
     }
 
     function sendServerEvent(eventName, eventId, extraProps, userData) {
@@ -62,17 +123,20 @@
         const testCode = params.get("test_event_code") || "";
         const ttclid = captureTtclid();
         const ttp = getCookieValue("_ttp") || (userData && userData.ttp) || "";
+        const refCode = (userData && userData.ref) || getPersistedRef() || "direct";
+        const extId = (userData && userData.external_id) || safeStorageGet(window.localStorage, "gb_ext_id_sha256") || "";
 
         const payload = {
           event: eventName,
           event_id: eventId,
           url: window.location.href,
-          properties: extraProps || {}
+          ref: refCode,
+          properties: Object.assign({ marketer_code: refCode }, extraProps || {})
         };
 
         if (ttclid) payload.ttclid = ttclid;
         if (ttp) payload.ttp = ttp;
-        if (userData && userData.external_id) payload.external_id = userData.external_id;
+        if (extId) payload.external_id = extId;
         if (testCode) payload.test_event_code = testCode;
 
         const bodyStr = JSON.stringify(payload);
@@ -91,16 +155,28 @@
       } catch (e) {}
     }
 
+    window.__gbExternalIdReady = computeExternalId();
+
     !function (w, d, t) {
       w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(
 var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script")
 ;n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};
 
       captureTtclid();
+      const persistedRef = getPersistedRef() || "direct";
       const pageEventId = generateEventId("pv");
       ttq.load(TIKTOK_PIXEL_ID);
-      ttq.page({}, { event_id: pageEventId });
-      sendServerEvent("PageView", pageEventId, {});
+
+      window.__gbExternalIdReady.then(function (extId) {
+        if (extId && typeof ttq.identify === "function") {
+          ttq.identify({ external_id: extId });
+        }
+        ttq.page({ marketer_code: persistedRef }, { event_id: pageEventId });
+        sendServerEvent("PageView", pageEventId, { marketer_code: persistedRef }, {
+          external_id: extId,
+          ref: persistedRef
+        });
+      });
     }(window, document, 'ttq');
   </script>
   <!-- TikTok Pixel Code End -->
@@ -582,7 +658,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
       const defaultPhone = "972567938099";
 
       const CONFIG = {
-        redirectDelayMs: 220,
+        redirectDelayMs: 350,
         clickCooldownMs: 2000
       };
 
@@ -593,7 +669,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         content_name: "Glamour Beauty"
       };
 
-      let hashedExternalId = "";
+      let hashedExternalId = safeStorageGet(window.localStorage, "gb_ext_id_sha256") || "";
 
       function canTrackTikTok() {
         return (
@@ -612,6 +688,32 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
       const rawPriceParam = parseFloat(params.get("value") || params.get("price") || "");
       const eventValue = (!isNaN(rawPriceParam) && rawPriceParam > 0) ? rawPriceParam : 1;
       const eventCurrency = "USD";
+
+      function getPersistedParam(key, preserveCase) {
+        const val = params.get(key);
+        if (val) {
+          const clean = preserveCase ? val.trim() : val.trim().toLowerCase();
+          safeStorageSet(storage, "gb_" + key, clean);
+          return clean;
+        }
+        return safeStorageGet(storage, "gb_" + key);
+      }
+
+      const marketerCode = getPersistedRef();
+      const ttclid = getPersistedParam("ttclid", true) || (typeof captureTtclid === "function" ? captureTtclid() : "");
+      const utmSource = getPersistedParam("utm_source", false);
+      const utmCampaign = getPersistedParam("utm_campaign", false);
+      const utmContent = getPersistedParam("utm_content", false);
+
+      let targetPhone = defaultPhone;
+      let displayCode = "";
+      let activeMarketerCode = "direct";
+
+      if (marketerCode && marketers[marketerCode]) {
+        targetPhone = marketers[marketerCode];
+        displayCode = `(${marketerCode})`;
+        activeMarketerCode = marketerCode;
+      }
 
       /* إرسال الحدث للمتصفح (Pixel) والسيرفر (CAPI) بنفس الـ event_id لمنع التكرار */
       function trackDualEvent(eventName, extraParams) {
@@ -639,73 +741,26 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         if (typeof sendServerEvent === "function") {
           sendServerEvent(eventName, eventId, payload, {
             external_id: hashedExternalId,
-            ttp: getCookieValue("_ttp")
+            ttp: getCookieValue("_ttp"),
+            ref: activeMarketerCode
           });
         }
       }
 
-      function getPersistedParam(key, preserveCase) {
-        const val = params.get(key);
-        if (val) {
-          const clean = preserveCase ? val.trim() : val.trim().toLowerCase();
-          try { storage.setItem("gb_" + key, clean); } catch (e) {}
-          return clean;
+      /* 4 + 5. انتظار جاهزية external_id (SHA-256) ثم إرسال ViewContent */
+      const vcAlreadyFired = safeStorageGet(session, "gb_vc_fired") === "1";
+
+      const extPromise = window.__gbExternalIdReady || computeExternalId();
+      extPromise.then(function (hex) {
+        hashedExternalId = hex || hashedExternalId || "";
+        if (hashedExternalId && canTrackTikTok() && typeof window.ttq.identify === "function") {
+          window.ttq.identify({ external_id: hashedExternalId });
         }
-        try { return storage.getItem("gb_" + key) || ""; } catch (e) { return ""; }
-      }
-
-      const marketerCode = (params.get("ref") || "").trim().toLowerCase();
-      const ttclid = getPersistedParam("ttclid", true) || (typeof captureTtclid === "function" ? captureTtclid() : "");
-      const utmSource = getPersistedParam("utm_source", false);
-      const utmCampaign = getPersistedParam("utm_campaign", false);
-      const utmContent = getPersistedParam("utm_content", false);
-
-      let targetPhone = defaultPhone;
-      let displayCode = "";
-      let activeMarketerCode = "direct";
-
-      if (marketerCode && marketers[marketerCode]) {
-        targetPhone = marketers[marketerCode];
-        displayCode = `(${marketerCode})`;
-        activeMarketerCode = marketerCode;
-      }
-
-      /* 4 + 5. إرسال ViewContent فوراً مع content_id ثم ربط المطابقة المتقدمة (SHA-256 external_id) */
-      function getOrCreateVisitorId() {
-        const key = "gb_vid";
-        let vid = "";
-        try { vid = storage.getItem(key); } catch (e) {}
-        if (!vid) {
-          vid = "gb_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
-          try { storage.setItem(key, vid); } catch (e) {}
-        }
-        return vid;
-      }
-
-      async function sha256Hex(str) {
-        if (!window.crypto || !window.crypto.subtle) return "";
-        const buf = new TextEncoder().encode(str);
-        const hash = await window.crypto.subtle.digest("SHA-256", buf);
-        return Array.from(new Uint8Array(hash)).map(function (b) {
-          return b.toString(16).padStart(2, "0");
-        }).join("");
-      }
-
-      const visitorId = getOrCreateVisitorId();
-
-      var vcFired = false;
-      try { vcFired = session.getItem("gb_vc_fired") === "1"; } catch (e) {}
-      if (!vcFired) {
-        trackDualEvent("ViewContent", {
-          marketer_code: activeMarketerCode
-        });
-        try { session.setItem("gb_vc_fired", "1"); } catch (e) {}
-      }
-
-      sha256Hex(visitorId).then(function (hex) {
-        hashedExternalId = hex || "";
-        if (hex && canTrackTikTok() && typeof window.ttq.identify === "function") {
-          window.ttq.identify({ external_id: hex });
+        if (!vcAlreadyFired) {
+          trackDualEvent("ViewContent", {
+            marketer_code: activeMarketerCode
+          });
+          safeStorageSet(session, "gb_vc_fired", "1");
         }
       });
 
