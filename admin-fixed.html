@@ -80,7 +80,7 @@
 
         header {
             text-align: center;
-            margin-bottom: 20px;
+            margin-bottom: 22px;
         }
 
         .header-row {
@@ -89,6 +89,7 @@
             justify-content: center;
             gap: 10px;
             margin-bottom: 10px;
+            flex-wrap: wrap;
         }
 
         header h1 {
@@ -125,40 +126,125 @@
             font-weight: 700;
         }
 
-        #takeover-section {
-            border-color: rgba(234, 179, 8, 0.35);
+        /* إطارات مميزة لكل قسم بدون أي تداخل */
+        .card {
+            --frame-accent: #3B82F6;
+            --frame-soft: rgba(59, 130, 246, 0.14);
+            --frame-border: rgba(59, 130, 246, 0.36);
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, rgba(17, 24, 39, 0.98) 0%, #0E1524 100%);
+            border: 1px solid var(--frame-border);
+            border-radius: 18px;
+            padding: 20px 18px 18px;
+            margin-bottom: 22px;
+            box-shadow:
+                0 12px 28px rgba(0, 0, 0, 0.38),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
         }
 
-        .card {
-            background: var(--bg-card);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius);
-            padding: 18px;
-            margin-bottom: 16px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+        .card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            inset-inline: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--frame-accent), transparent 92%);
+        }
+
+        .card::after {
+            content: "";
+            position: absolute;
+            top: -54px;
+            inset-inline-start: -54px;
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--frame-soft) 0%, transparent 72%);
+            pointer-events: none;
+        }
+
+        /* القسم 1: إعدادات المتجر الأساسية - أزرق ملكي */
+        .container > section.card:nth-of-type(1) {
+            --frame-accent: #3B82F6;
+            --frame-soft: rgba(59, 130, 246, 0.18);
+            --frame-border: rgba(59, 130, 246, 0.42);
+        }
+
+        /* القسم 2: تحويل رقم المسوق - ذهبي تحذيري */
+        #takeover-section {
+            --frame-accent: #EAB308;
+            --frame-soft: rgba(234, 179, 8, 0.18);
+            --frame-border: rgba(234, 179, 8, 0.45);
+        }
+
+        /* القسم 3: إضافة مسوق جديد - زمردي */
+        .container > section.card:nth-of-type(3) {
+            --frame-accent: #10B981;
+            --frame-soft: rgba(16, 185, 129, 0.18);
+            --frame-border: rgba(16, 185, 129, 0.42);
+        }
+
+        /* القسم 4: إدارة المسوقين - بنفسجي */
+        .container > section.card:nth-of-type(4) {
+            --frame-accent: #A855F7;
+            --frame-soft: rgba(168, 85, 247, 0.18);
+            --frame-border: rgba(168, 85, 247, 0.42);
+        }
+
+        /* القسم 5: كود الملف الجانبي - سماوي/فيروزي */
+        .container > section.card:nth-of-type(5) {
+            --frame-accent: #06B6D4;
+            --frame-soft: rgba(6, 182, 212, 0.18);
+            --frame-border: rgba(6, 182, 212, 0.42);
         }
 
         .card-header {
+            position: relative;
+            z-index: 1;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            margin-bottom: 14px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 16px;
+            padding: 0 12px 12px 0;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+            border-inline-end: 3px solid var(--frame-accent);
         }
 
         .card-title {
             font-size: 1rem;
             font-weight: 800;
+            color: #FFFFFF;
         }
 
         .card-meta {
-            font-size: 0.78rem;
+            position: relative;
+            z-index: 1;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--frame-accent);
+            background: var(--frame-soft);
+            border: 1px solid var(--frame-border);
+            padding: 3px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        #takeover-status,
+        #sync-reminder {
+            background: transparent !important;
+            border: 0 !important;
+            padding: 0 !important;
+            border-radius: 0 !important;
+            white-space: normal !important;
             color: var(--text-muted);
+            font-weight: 600;
         }
 
         .form-group {
+            position: relative;
+            z-index: 1;
             margin-bottom: 14px;
         }
 
@@ -188,9 +274,9 @@
         }
 
         input:focus, select:focus, textarea:focus {
-            border-color: var(--primary);
+            border-color: var(--frame-accent);
             background: var(--bg-card);
-            box-shadow: 0 0 0 3px var(--primary-soft);
+            box-shadow: 0 0 0 3px var(--frame-soft);
         }
 
         .row-2 {
@@ -201,8 +287,8 @@
 
         .divider {
             border: 0;
-            border-top: 1px solid var(--border-color);
-            margin: 16px 0;
+            border-top: 1px dashed rgba(148, 163, 184, 0.22);
+            margin: 18px 0;
         }
 
         .btn {
@@ -239,6 +325,63 @@
 
         .btn-outline:hover {
             background: var(--bg-field);
+        }
+
+        /* ألوان الأزرار حسب وظيفتها بدون المساس بأي سلوك أو ID */
+        .btn-copy,
+        .btn[onclick*="copyText"],
+        .btn[onclick*="copyConfigJsDirect"],
+        .btn[onclick*="copySideFileCode"],
+        .btn[onclick*="copyMarketerLink"] {
+            background: rgba(6, 182, 212, 0.16);
+            color: #67E8F9;
+            border-color: rgba(6, 182, 212, 0.42);
+        }
+
+        .btn[onclick*="copyText"]:hover,
+        .btn[onclick*="copyConfigJsDirect"]:hover,
+        .btn[onclick*="copySideFileCode"]:hover,
+        .btn[onclick*="copyMarketerLink"]:hover {
+            background: rgba(6, 182, 212, 0.26);
+            border-color: #22D3EE;
+        }
+
+        .btn[onclick*="testMarketerLink"],
+        .btn[onclick*="generateExportCode"],
+        .btn[onclick*="exportBackupJson"],
+        .btn[onclick*="triggerBackupImport"],
+        .btn[onclick*="downloadConfigFile"] {
+            background: rgba(99, 102, 241, 0.18);
+            color: #C7D2FE;
+            border-color: rgba(129, 140, 248, 0.45);
+        }
+
+        .btn[onclick*="testMarketerLink"]:hover,
+        .btn[onclick*="generateExportCode"]:hover,
+        .btn[onclick*="exportBackupJson"]:hover,
+        .btn[onclick*="triggerBackupImport"]:hover,
+        .btn[onclick*="downloadConfigFile"]:hover {
+            background: rgba(99, 102, 241, 0.28);
+            border-color: #818CF8;
+        }
+
+        .btn[onclick*="saveStoreSettings"],
+        .btn[onclick*="addMarketer"],
+        .btn[onclick*="takeoverMarketerPhone"],
+        .btn[onclick*="saveMarketerEdit"],
+        .btn[onclick*="checkPin"] {
+            background: #10B981;
+            color: #062118;
+            border-color: #34D399;
+        }
+
+        .btn[onclick*="saveStoreSettings"]:hover,
+        .btn[onclick*="addMarketer"]:hover,
+        .btn[onclick*="takeoverMarketerPhone"]:hover,
+        .btn[onclick*="saveMarketerEdit"]:hover,
+        .btn[onclick*="checkPin"]:hover {
+            background: #059669;
+            color: #ECFDF5;
         }
 
         .btn-danger {
@@ -567,7 +710,6 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
-
     const DEFAULT_PIN = "7582";
     const PIN_KEY = "belgian_store_pin";
     const STORAGE_KEY = "belgian_store_data";
