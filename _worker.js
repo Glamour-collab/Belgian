@@ -30,37 +30,54 @@ function normalizeEventName(name) {
   return map[clean.toLowerCase()] || clean;
 }
 
+function jsonResponse(payload, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+    },
+  });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type",
+        },
+      });
+    }
 
     if (url.pathname === "/api/track" && request.method === "POST") {
       try {
         const rawBody = await request.text();
         if (!rawBody) {
-          return new Response(
-            JSON.stringify({ success: false, error: "Empty request body" }),
-            { status: 400, headers: { "Content-Type": "application/json" } }
-          );
+          return jsonResponse({ success: false, error: "Empty request body" }, 400);
         }
 
         let body;
         try {
           body = JSON.parse(rawBody);
         } catch (e) {
-          return new Response(
-            JSON.stringify({ success: false, error: "Invalid JSON" }),
-            { status: 400, headers: { "Content-Type": "application/json" } }
-          );
+          return jsonResponse({ success: false, error: "Invalid JSON" }, 400);
         }
 
         const accessToken = env.TIKTOK_ACCESS_TOKEN;
         const pixelCode = env.TIKTOK_PIXEL_ID || "DBORA73C77U0SUQ3RGEG";
 
         if (!accessToken) {
-          return new Response(
-            JSON.stringify({ success: false, error: "Missing TIKTOK_ACCESS_TOKEN" }),
-            { status: 500, headers: { "Content-Type": "application/json" } }
+          return jsonResponse(
+            { success: false, error: "Missing TIKTOK_ACCESS_TOKEN" },
+            500
           );
         }
 
@@ -88,7 +105,8 @@ export default {
             "glamour_beauty_wa";
           const contentId = String(rawContentId).trim() || "glamour_beauty_wa";
           const numericValue = Number(props.value);
-          const value = Number.isFinite(numericValue) && numericValue > 0 ? numericValue : 1;
+          const value =
+            Number.isFinite(numericValue) && numericValue > 0 ? numericValue : 1;
 
           props.content_id = contentId;
           props.content_type = props.content_type || "product";
@@ -111,11 +129,14 @@ export default {
               const entry = Object.assign({}, item || {});
               const itemPrice = Number(entry.price);
               const itemQty = Number(entry.quantity);
-              entry.content_id = String(entry.content_id || contentId).trim() || contentId;
+              entry.content_id =
+                String(entry.content_id || contentId).trim() || contentId;
               entry.content_type = entry.content_type || props.content_type;
               entry.content_name = entry.content_name || props.content_name;
-              entry.price = Number.isFinite(itemPrice) && itemPrice > 0 ? itemPrice : value;
-              entry.quantity = Number.isFinite(itemQty) && itemQty > 0 ? itemQty : 1;
+              entry.price =
+                Number.isFinite(itemPrice) && itemPrice > 0 ? itemPrice : value;
+              entry.quantity =
+                Number.isFinite(itemQty) && itemQty > 0 ? itemQty : 1;
               return entry;
             });
           }
@@ -183,31 +204,42 @@ export default {
           }
         );
 
-        const result = await tiktokResponse.json();
-
-        if (!tiktokResponse.ok || (result.code && result.code !== 0)) {
-          return new Response(
-            JSON.stringify({ success: false, error: result }),
-            { status: 502, headers: { "Content-Type": "application/json" } }
+        const rawTikTokText = await tiktokResponse.text();
+        let result;
+        try {
+          result = JSON.parse(rawTikTokText);
+        } catch (e) {
+          return jsonResponse(
+            {
+              success: false,
+              error: "Non-JSON response from TikTok API",
+              status: tiktokResponse.status,
+              raw: rawTikTokText.slice(0, 500),
+            },
+            502
           );
         }
 
-        return new Response(JSON.stringify({ success: true, result }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        });
+        if (!tiktokResponse.ok || (result.code && result.code !== 0)) {
+          return jsonResponse({ success: false, error: result }, 502);
+        }
+
+        return jsonResponse({ success: true, result }, 200);
       } catch (err) {
-        return new Response(
-          JSON.stringify({ success: false, error: err.message }),
-          { status: 500, headers: { "Content-Type": "application/json" } }
+        return jsonResponse(
+          {
+            success: false,
+            error: err && err.message ? err.message : "Unknown error",
+          },
+          500
         );
       }
     }
 
-    if (env.ASSETS) {
+    if (env && env.ASSETS && typeof env.ASSETS.fetch === "function") {
       return env.ASSETS.fetch(request);
     }
 
-    return fetch(request);
+    return new Response("Not Found", { status: 404 });
   },
 };
