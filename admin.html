@@ -1,1 +1,1366 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0B1220">
+    <title>لوحة التحكم | Belgian Store</title>
+    <style>
+        :root {
+            --bg-body: #090D16;
+            --bg-card: #111827;
+            --bg-field: #0B1220;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --border-color: #1E293B;
+            --primary: #3B82F6;
+            --primary-hover: #2563EB;
+            --primary-soft: rgba(59, 130, 246, 0.22);
+            --accent-gold: #EAB308;
+            --danger: #F87171;
+            --danger-bg: rgba(239, 68, 68, 0.14);
+            --danger-border: rgba(248, 113, 113, 0.35);
+            --radius-main: 18px;
+            --radius-field: 12px;
+        }
 
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.7;
+            padding: 24px 16px calc(72px + env(safe-area-inset-bottom));
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 520px;
+            margin: 0 auto;
+        }
+
+        #login-screen {
+            position: fixed;
+            inset: 0;
+            background: var(--bg-body);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .login-box {
+            background: var(--bg-card);
+            padding: 34px 26px;
+            border-radius: var(--radius-main);
+            border: 1px solid var(--border-color);
+            width: 100%;
+            max-width: 360px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .login-box h2 {
+            font-size: 1.35rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .login-box p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 24px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .header-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+        }
+
+        .pin-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .pin-btn:hover {
+            border-color: #3B82F6;
+            color: #FFFFFF;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 8px 18px;
+            border-radius: 999px;
+            font-size: 0.88rem;
+            color: var(--text-muted);
+        }
+
+        .status-badge strong {
+            color: var(--accent-gold);
+            font-weight: 700;
+        }
+
+        .card {
+            --frame-accent: #3B82F6;
+            --frame-soft: rgba(59, 130, 246, 0.14);
+            --frame-border: rgba(59, 130, 246, 0.36);
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, rgba(17, 24, 39, 0.98) 0%, #0E1524 100%);
+            border: 1px solid var(--frame-border);
+            border-radius: var(--radius-main);
+            padding: 24px 20px 20px;
+            margin-bottom: 28px;
+            box-shadow:
+                0 16px 36px rgba(0, 0, 0, 0.42),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            inset-inline: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--frame-accent), transparent 95%);
+        }
+
+        .card::after {
+            content: "";
+            position: absolute;
+            top: -60px;
+            inset-inline-start: -60px;
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--frame-soft) 0%, transparent 72%);
+            pointer-events: none;
+        }
+
+        .container > section.card:nth-of-type(1) {
+            --frame-accent: #3B82F6;
+            --frame-soft: rgba(59, 130, 246, 0.18);
+            --frame-border: rgba(59, 130, 246, 0.42);
+        }
+
+        #takeover-section {
+            --frame-accent: #EAB308;
+            --frame-soft: rgba(234, 179, 8, 0.18);
+            --frame-border: rgba(234, 179, 8, 0.45);
+        }
+
+        .container > section.card:nth-of-type(3) {
+            --frame-accent: #10B981;
+            --frame-soft: rgba(16, 185, 129, 0.18);
+            --frame-border: rgba(16, 185, 129, 0.42);
+        }
+
+        .container > section.card:nth-of-type(4) {
+            --frame-accent: #A855F7;
+            --frame-soft: rgba(168, 85, 247, 0.18);
+            --frame-border: rgba(168, 85, 247, 0.42);
+        }
+
+        .container > section.card:nth-of-type(5) {
+            --frame-accent: #06B6D4;
+            --frame-soft: rgba(6, 182, 212, 0.18);
+            --frame-border: rgba(6, 182, 212, 0.42);
+        }
+
+        .card-header {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+            border-inline-end: 4px solid var(--frame-accent);
+            padding-inline-end: 14px;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: #FFFFFF;
+        }
+
+        .card-meta {
+            position: relative;
+            z-index: 1;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--frame-accent);
+            background: var(--frame-soft);
+            border: 1px solid var(--frame-border);
+            padding: 4px 12px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        #takeover-status,
+        #sync-reminder {
+            background: transparent !important;
+            border: 0 !important;
+            padding: 0 !important;
+            border-radius: 0 !important;
+            white-space: normal !important;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .form-group {
+            position: relative;
+            z-index: 1;
+            margin-bottom: 18px;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--text-main);
+        }
+
+        input, select, textarea {
+            width: 100%;
+            min-height: 48px;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-field);
+            font-size: 0.96rem;
+            color: var(--text-main);
+            background: var(--bg-field);
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--frame-accent);
+            background: var(--bg-card);
+            box-shadow: 0 0 0 3px var(--frame-soft);
+        }
+
+        .row-2 {
+            display: grid;
+            grid-template-columns: 114px 1fr;
+            gap: 12px;
+        }
+
+        .divider {
+            border: 0;
+            border-top: 1px dashed rgba(148, 163, 184, 0.24);
+            margin: 22px 0;
+        }
+
+        .btn {
+            width: 100%;
+            min-height: 48px;
+            padding: 12px 18px;
+            border: 1px solid transparent;
+            border-radius: var(--radius-field);
+            font-size: 0.94rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #FFFFFF;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
+        }
+
+        .btn-outline {
+            background: var(--bg-card);
+            border-color: var(--border-color);
+            color: var(--text-main);
+        }
+
+        .btn-outline:hover {
+            background: var(--bg-field);
+            border-color: rgba(148, 163, 184, 0.5);
+        }
+
+        .btn-copy,
+        .btn[onclick*="copyText"],
+        .btn[onclick*="copyConfigJsDirect"],
+        .btn[onclick*="copySideFileCode"],
+        .btn[onclick*="copyMarketerLink"] {
+            background: rgba(6, 182, 212, 0.16);
+            color: #67E8F9;
+            border-color: rgba(6, 182, 212, 0.42);
+            box-shadow: 0 2px 8px rgba(6, 182, 212, 0.15);
+        }
+
+        .btn[onclick*="copyText"]:hover,
+        .btn[onclick*="copyConfigJsDirect"]:hover,
+        .btn[onclick*="copySideFileCode"]:hover,
+        .btn[onclick*="copyMarketerLink"]:hover {
+            background: rgba(6, 182, 212, 0.28);
+            border-color: #22D3EE;
+            box-shadow: 0 4px 12px rgba(6, 182, 212, 0.25);
+        }
+
+        .btn[onclick*="testMarketerLink"],
+        .btn[onclick*="generateExportCode"],
+        .btn[onclick*="exportBackupJson"],
+        .btn[onclick*="triggerBackupImport"],
+        .btn[onclick*="downloadConfigFile"] {
+            background: rgba(99, 102, 241, 0.18);
+            color: #C7D2FE;
+            border-color: rgba(129, 140, 248, 0.45);
+            box-shadow: 0 2px 8px rgba(99, 102, 241, 0.15);
+        }
+
+        .btn[onclick*="testMarketerLink"]:hover,
+        .btn[onclick*="generateExportCode"]:hover,
+        .btn[onclick*="exportBackupJson"]:hover,
+        .btn[onclick*="triggerBackupImport"]:hover,
+        .btn[onclick*="downloadConfigFile"]:hover {
+            background: rgba(99, 102, 241, 0.30);
+            border-color: #818CF8;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+        }
+
+        .btn[onclick*="saveStoreSettings"],
+        .btn[onclick*="addMarketer"],
+        .btn[onclick*="takeoverMarketerPhone"],
+        .btn[onclick*="saveMarketerEdit"],
+        .btn[onclick*="checkPin"] {
+            background: #10B981;
+            color: #FFFFFF;
+            border-color: #34D399;
+            box-shadow: 0 2px 10px rgba(16, 185, 129, 0.25);
+        }
+
+        .btn[onclick*="saveStoreSettings"]:hover,
+        .btn[onclick*="addMarketer"]:hover,
+        .btn[onclick*="takeoverMarketerPhone"]:hover,
+        .btn[onclick*="saveMarketerEdit"]:hover,
+        .btn[onclick*="checkPin"]:hover {
+            background: #059669;
+            border-color: #6EE7B7;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-danger {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border-color: var(--danger-border);
+            box-shadow: 0 2px 8px rgba(239, 68, 68, 0.15);
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.25);
+            border-color: #F87171;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: var(--bg-body);
+            z-index: 900;
+            padding: 24px 16px 48px;
+            overflow-y: auto;
+        }
+
+        .modal.active {
+            display: block;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 22px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .detail-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 16px 18px;
+            border-radius: var(--radius-field);
+            margin-bottom: 12px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+        }
+
+        .detail-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .detail-value {
+            font-size: 1.02rem;
+            font-weight: 700;
+            word-break: break-all;
+        }
+
+        textarea.code-box {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.84rem;
+            direction: ltr;
+            text-align: left;
+            height: 230px;
+            resize: vertical;
+            background: var(--bg-field);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: calc(24px + env(safe-area-inset-bottom));
+            left: 50%;
+            transform: translateX(-50%) translateY(12px);
+            background: #0F172A;
+            color: #F8FAFC;
+            border: 1px solid #334155;
+            padding: 12px 22px;
+            border-radius: 999px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s ease;
+            z-index: 2000;
+            max-width: calc(100% - 36px);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="login-box">
+        <h2>Belgian Store</h2>
+        <p>أدخل رمز الدخول للوصول إلى اللوحة</p>
+        <div class="form-group">
+            <input type="password" id="pin-input" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off" style="text-align: center; font-size: 1.5rem; letter-spacing: 12px;">
+        </div>
+        <button type="button" class="btn btn-primary" onclick="checkPin()">دخول</button>
+    </div>
+</div>
+
+<div class="container">
+    <header>
+        <div class="header-row">
+            <h1>إدارة متجر Belgian Store</h1>
+            <button type="button" class="pin-btn" onclick="changePin()">تغيير الرمز</button>
+            <button type="button" class="pin-btn" onclick="lockDashboard()">قفل الآن</button>
+        </div>
+        <div class="status-badge" id="status-indicator">
+            الرقم النشط: <strong>الافتراضي</strong>
+        </div>
+    </header>
+
+    <section class="card">
+        <div class="card-header">
+            <div class="card-title">1. إعدادات المتجر الأساسية</div>
+            <div class="card-meta">المتجر والمناوبة</div>
+        </div>
+
+        <div class="form-group">
+            <label for="store-url">رابط المتجر (الدومين الأساسي)</label>
+            <input type="url" id="store-url" dir="ltr" value="https://belgianstore.online" placeholder="https://belgianstore.online">
+            <div class="btn-group">
+                <button type="button" class="btn btn-outline" onclick="copyText(document.getElementById('store-url').value, 'تم نسخ رابط المتجر')">نسخ رابط المتجر</button>
+                <button type="button" class="btn btn-primary" onclick="saveStoreSettings()">حفظ رابط المتجر</button>
+            </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="form-group">
+            <label for="default-phone">رقم الواتساب الافتراضي للمتجر</label>
+            <input type="tel" id="default-phone" dir="ltr" placeholder="972567938099">
+        </div>
+
+        <div class="form-group">
+            <label for="active-override">تحويل الرد مؤقتاً إلى مسوق (بدلاً من الافتراضي)</label>
+            <select id="active-override" onchange="changeActiveNumber()">
+                <option value="default">الرقم الافتراضي للمتجر</option>
+            </select>
+        </div>
+
+        <div class="btn-group">
+            <button type="button" class="btn btn-outline" onclick="restoreDefaultPhone()">استعادة الرقم الافتراضي</button>
+            <button type="button" class="btn btn-primary" onclick="saveStoreSettings()">حفظ الإعدادات</button>
+        </div>
+
+        <div class="btn-group">
+            <button type="button" class="btn btn-outline" onclick="exportBackupJson()">نسخة احتياطية JSON</button>
+            <button type="button" class="btn btn-outline" onclick="triggerBackupImport()">استيراد نسخة احتياطية</button>
+        </div>
+        <input type="file" id="backup-file-input" accept="application/json,.json" style="display:none" onchange="handleBackupFile(event)">
+        <button type="button" class="btn btn-danger" style="margin-top: 14px;" onclick="resetEmbeddedData()">استعادة القيم المدمجة</button>
+    </section>
+
+    <section class="card" id="takeover-section">
+        <div class="card-header">
+            <div class="card-title">تحويل رقم المسوق إلى رقمي</div>
+            <div class="card-meta">تحويل مؤقت</div>
+        </div>
+
+        <div class="form-group">
+            <label for="manager-phone">رقمك أنت (المدير) لاستلام رسائل أي مسوق مؤقتاً</label>
+            <input type="tel" id="manager-phone" dir="ltr" placeholder="972567938099">
+        </div>
+
+        <div class="form-group">
+            <label for="takeover-marketer">استبدال مسوق برقمك مؤقتاً (بدون فقدان رقمه)</label>
+            <select id="takeover-marketer">
+                <option value="">-- اختر المسوق الذي تغيب --</option>
+            </select>
+            <div class="btn-group">
+                <button type="button" class="btn btn-primary" onclick="takeoverMarketerPhone()">تحويل رقمه إلى رقمي</button>
+                <button type="button" class="btn btn-outline" onclick="restoreTakeoverMarketer()">إرجاع رقم المسوق</button>
+            </div>
+            <button type="button" class="btn btn-outline" style="margin-top: 12px;" onclick="copyConfigJsDirect()">نسخ config.js فوراً بعد التحويل</button>
+            <div class="card-meta" id="takeover-status" style="margin-top: 12px;">لا يوجد تحويل نشط لمسوق حالياً</div>
+            <div class="card-meta" id="sync-reminder" style="margin-top: 6px; color: var(--accent-gold); display: none;">تذكير: حدّث ملف config.js بجانب صفحة الهبوط لتفعيل التغيير للزوار.</div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <div class="card-title">2. إضافة مسوق جديد</div>
+            <div class="card-meta">تنظيف تلقائي</div>
+        </div>
+
+        <div class="form-group">
+            <label for="new-name">اسم المسوق الجديد</label>
+            <input type="text" id="new-name" placeholder="مثال: أسماء">
+        </div>
+
+        <div class="form-group">
+            <label for="new-code">كود الإحالة (ref بالإنجليزية)</label>
+            <input type="text" id="new-code" dir="ltr" placeholder="مثال: as">
+        </div>
+
+        <div class="form-group">
+            <label for="new-phone">مفتاح الدولة ورقم واتساب المسوق</label>
+            <div class="row-2">
+                <select id="new-country" dir="ltr" aria-label="مفتاح الدولة">
+                    <option value="972">+972</option>
+                    <option value="970">+970</option>
+                </select>
+                <input type="tel" id="new-phone" dir="ltr" placeholder="567845326">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="new-notes">ملاحظة داخلية للمسوق (اختياري)</label>
+            <input type="text" id="new-notes" placeholder="مثال: فترة مسائية، حملة عطور، إجازة...">
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="addMarketer()">حفظ وإضافة المسوق</button>
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <div class="card-title">3. إدارة المسوقين</div>
+            <div class="card-meta" id="marketers-count">0 مسوق</div>
+        </div>
+        <div class="form-group">
+            <label for="marketers-dropdown">اختر مسوقاً لعرض رابطه أو تعديله</label>
+            <select id="marketers-dropdown" onchange="openMarketerModal(this.value)">
+                <option value="">-- اختر مسوقاً من القائمة --</option>
+            </select>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <div class="card-title">4. كود الملف الجانبي (بجانب صفحة الهبوط)</div>
+            <div class="card-meta" id="export-stamp">جاهز</div>
+        </div>
+        <div class="form-group">
+            <label for="export-format">نوع الملف الجانبي</label>
+            <select id="export-format" onchange="generateExportCode()">
+                <option value="js">config.js (موصى به لـ GitHub Pages)</option>
+                <option value="json">config.json</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="export-code">محتوى الملف الجانبي الجاهز للنسخ</label>
+            <textarea id="export-code" class="code-box" readonly></textarea>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="copySideFileCode()">نسخ كود الملف الجانبي</button>
+        <div class="btn-group">
+            <button type="button" class="btn btn-outline" onclick="downloadConfigFile()">تحميل الملف الجانبي</button>
+            <button type="button" class="btn btn-outline" onclick="generateExportCode()">تحديث المعاينة</button>
+        </div>
+    </section>
+</div>
+
+<div id="marketer-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="container">
+        <div class="modal-header">
+            <h2 id="modal-title" style="font-size: 1.25rem; font-weight: 800;">بيانات المسوق</h2>
+            <button type="button" class="btn btn-outline" style="width: auto; min-height: 42px; padding: 8px 16px;" onclick="closeMarketerModal()">إغلاق ✕</button>
+        </div>
+
+        <div id="modal-view-mode">
+            <div class="detail-item">
+                <div class="detail-label">اسم المسوق</div>
+                <div class="detail-value" id="m-name"></div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">كود الاختصار</div>
+                <div class="detail-value" id="m-code" dir="ltr"></div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">رقم الواتساب</div>
+                <div class="detail-value" id="m-phone" dir="ltr"></div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">الرابط الكامل للمسوق</div>
+                <div class="detail-value" id="m-link" dir="ltr" style="color: var(--accent-gold); font-size: 0.94rem;"></div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">ملاحظة داخلية للمسوق</div>
+                <div class="detail-value" id="m-notes" style="font-weight: 500; color: var(--text-muted);"></div>
+            </div>
+
+            <div class="btn-group" style="margin-top: 24px;">
+                <button type="button" class="btn btn-primary" onclick="copyMarketerLink()">نسخ الرابط الكامل</button>
+                <button type="button" class="btn btn-outline" onclick="testMarketerLink()">تجربة الرابط</button>
+            </div>
+            <div class="btn-group">
+                <button type="button" class="btn btn-outline" onclick="enableEditMode()">تعديل البيانات</button>
+                <button type="button" class="btn btn-danger" onclick="deleteMarketer()">حذف المسوق</button>
+            </div>
+        </div>
+
+        <div id="modal-edit-mode" style="display: none;">
+            <div class="form-group">
+                <label for="edit-name">اسم المسوق</label>
+                <input type="text" id="edit-name">
+            </div>
+            <div class="form-group">
+                <label for="edit-code">كود الاختصار</label>
+                <input type="text" id="edit-code" dir="ltr">
+            </div>
+            <div class="form-group">
+                <label for="edit-phone">الرقم الدولي الكامل (بدون +)</label>
+                <input type="tel" id="edit-phone" dir="ltr">
+            </div>
+            <div class="form-group">
+                <label for="edit-notes">ملاحظة داخلية للمسوق</label>
+                <input type="text" id="edit-notes" placeholder="ملاحظات داخلية لا تظهر في الملف الجانبي">
+            </div>
+            <div class="btn-group">
+                <button type="button" class="btn btn-primary" onclick="saveMarketerEdit()">حفظ التعديل</button>
+                <button type="button" class="btn btn-outline" onclick="cancelEditMode()">إلغاء</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+    const DEFAULT_PIN = "7582";
+    const PIN_KEY = "belgian_store_pin";
+    const STORAGE_KEY = "belgian_store_data";
+
+    const INITIAL_DATA = {
+        storeUrl: "https://belgianstore.online",
+        defaultPhone: "972567938099",
+        managerPhone: "972567938099",
+        activeOverride: "default",
+        tempTakeover: { enabled: false, code: "", originalPhone: "", originalNotes: "" },
+        marketers: [
+            { name: "أسماء", code: "as", phone: "972567845326", notes: "" },
+            { name: "سوما", code: "so", phone: "970567031881", notes: "" },
+            { name: "ضياء", code: "de", phone: "972567341418", notes: "" },
+            { name: "abudeyaa", code: "ad", phone: "972567728417", notes: "" }
+        ]
+    };
+
+    function cloneInitialData() {
+        return JSON.parse(JSON.stringify(INITIAL_DATA));
+    }
+
+    function mergeAppData(candidate) {
+        const base = cloneInitialData();
+        if (!candidate || !Array.isArray(candidate.marketers)) return base;
+        return Object.assign({}, base, candidate, {
+            tempTakeover: Object.assign({}, base.tempTakeover, candidate.tempTakeover || {})
+        });
+    }
+
+    function getAdminPin() {
+        try {
+            return localStorage.getItem(PIN_KEY) || DEFAULT_PIN;
+        } catch (e) {
+            return DEFAULT_PIN;
+        }
+    }
+
+    let appData = (function () {
+        try {
+            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+            return mergeAppData(saved);
+        } catch (e) {}
+        return cloneInitialData();
+    })();
+
+    let currentSelectedCode = null;
+    let toastTimer = null;
+
+    function normalizeStoreUrl(rawUrl) {
+        const trimmed = (rawUrl || INITIAL_DATA.storeUrl).trim().replace(/\/+$/, "");
+        if (!trimmed) return INITIAL_DATA.storeUrl;
+        return /^https?:\/\//i.test(trimmed) ? trimmed : "https://" + trimmed;
+    }
+
+    function buildMarketerFullUrl(code) {
+        const baseUrl = normalizeStoreUrl(appData.storeUrl);
+        try {
+            const url = new URL(baseUrl + "/");
+            url.searchParams.set("ref", code);
+            return url.toString();
+        } catch (e) {
+            return `${baseUrl}/?ref=${encodeURIComponent(code)}`;
+        }
+    }
+
+    function checkPin() {
+        const input = document.getElementById("pin-input").value.trim();
+        if (input === getAdminPin()) {
+            document.getElementById("login-screen").style.display = "none";
+            initApp();
+        } else {
+            showToast("رمز الدخول غير صحيح");
+            document.getElementById("pin-input").value = "";
+        }
+    }
+
+    function changePin() {
+        const nextPin = prompt("أدخل رمز الدخول الجديد (4 إلى 6 أرقام):");
+        if (nextPin === null) return;
+        const cleaned = nextPin.replace(/\D/g, "");
+        if (cleaned.length < 4 || cleaned.length > 6) {
+            showToast("الرمز يجب أن يكون من 4 إلى 6 أرقام");
+            return;
+        }
+        try { localStorage.setItem(PIN_KEY, cleaned); } catch (e) {}
+        showToast("تم تحديث رمز الدخول");
+    }
+
+    document.getElementById("pin-input").addEventListener("keyup", function (e) {
+        if (e.key === "Enter") checkPin();
+    });
+
+    function initApp() {
+        appData = mergeAppData(appData);
+        appData.storeUrl = normalizeStoreUrl(appData.storeUrl);
+        appData.managerPhone = (appData.managerPhone || appData.defaultPhone || "").replace(/\D/g, "");
+        document.getElementById("store-url").value = appData.storeUrl;
+        document.getElementById("default-phone").value = appData.defaultPhone;
+        document.getElementById("manager-phone").value = appData.managerPhone;
+        renderDropdowns();
+        updateTakeoverStatus();
+        updateStatusIndicator();
+        generateExportCode();
+    }
+
+    function cleanPhoneNumber(countryCode, rawPhone) {
+        let cleaned = (rawPhone || "").replace(/\D/g, "");
+        if (cleaned.startsWith("00")) cleaned = cleaned.substring(2);
+        if (cleaned.startsWith(countryCode)) return cleaned;
+        if (cleaned.startsWith("0")) cleaned = cleaned.substring(1);
+        return countryCode + cleaned;
+    }
+
+    function renderDropdowns() {
+        const overrideSelect = document.getElementById("active-override");
+        const marketersSelect = document.getElementById("marketers-dropdown");
+        const countEl = document.getElementById("marketers-count");
+
+        countEl.textContent = `${appData.marketers.length} مسوق`;
+
+        overrideSelect.innerHTML = `<option value="default">الرقم الافتراضي للمتجر (${appData.defaultPhone})</option>`;
+        marketersSelect.innerHTML = appData.marketers.length
+            ? `<option value="">-- اختر مسوقاً من القائمة --</option>`
+            : `<option value="">لا يوجد مسوقون بعد</option>`;
+
+        appData.marketers.forEach(m => {
+            const opt1 = document.createElement("option");
+            opt1.value = m.code;
+            opt1.textContent = `مسوق: ${m.name} (${m.phone})`;
+            if (appData.activeOverride === m.code) opt1.selected = true;
+            overrideSelect.appendChild(opt1);
+
+            const opt2 = document.createElement("option");
+            opt2.value = m.code;
+            opt2.textContent = `${m.name} — (${m.code})`;
+            marketersSelect.appendChild(opt2);
+        });
+
+        const takeoverSelect = document.getElementById("takeover-marketer");
+        if (takeoverSelect) {
+            const prevVal = takeoverSelect.value || (appData.tempTakeover && appData.tempTakeover.code) || "";
+            takeoverSelect.innerHTML = `<option value="">-- اختر المسوق الذي تغيب --</option>`;
+            const activeTakeoverCode = (appData.tempTakeover && appData.tempTakeover.enabled) ? appData.tempTakeover.code : "";
+            appData.marketers.forEach(m => {
+                const opt3 = document.createElement("option");
+                opt3.value = m.code;
+                const isTaken = activeTakeoverCode === m.code;
+                opt3.textContent = isTaken
+                    ? `${m.name} (${m.code}) — [محوّل لرقمك] ${m.phone}`
+                    : `${m.name} (${m.code}) — ${m.phone}`;
+                if ((prevVal === m.code) || (isTaken && !prevVal)) opt3.selected = true;
+                takeoverSelect.appendChild(opt3);
+            });
+        }
+    }
+
+    function updateStatusIndicator() {
+        const cfg = buildConfigObject();
+        const indicator = document.getElementById("status-indicator");
+        if (appData.activeOverride === "default") {
+            const suffix = (appData.tempTakeover && appData.tempTakeover.enabled) ? " — تحويل مؤقت نشط" : "";
+            indicator.innerHTML = `الرقم النشط: <strong>${cfg.activePhone}${suffix}</strong>`;
+            return;
+        }
+        const activeM = appData.marketers.find(m => m.code === appData.activeOverride);
+        if (activeM) {
+            const safeName = String(activeM.name || "").replace(/[<>&"]/g, "");
+            const safePhone = String(activeM.phone || "").replace(/\D/g, "");
+            indicator.innerHTML = `الرقم النشط: <strong>${safeName} (${safePhone})</strong>`;
+        } else {
+            appData.activeOverride = "default";
+            const safeDefault = String(cfg.activePhone || appData.defaultPhone || "").replace(/\D/g, "");
+            indicator.innerHTML = `الرقم النشط: <strong>الافتراضي (${safeDefault})</strong>`;
+        }
+    }
+
+    function saveStoreSettings() {
+        const url = normalizeStoreUrl(document.getElementById("store-url").value);
+        const phone = document.getElementById("default-phone").value.replace(/\D/g, "");
+        if (!url || !phone) {
+            showToast("يرجى إدخال الرابط والرقم الأساسي");
+            return;
+        }
+        const mgrPhone = (document.getElementById("manager-phone").value || phone).replace(/\D/g, "");
+        appData.storeUrl = url;
+        appData.defaultPhone = phone;
+        appData.managerPhone = mgrPhone || phone;
+        document.getElementById("store-url").value = url;
+        document.getElementById("default-phone").value = phone;
+        document.getElementById("manager-phone").value = appData.managerPhone;
+        saveAndRefresh("تم حفظ إعدادات المتجر");
+    }
+
+    function changeActiveNumber() {
+        appData.activeOverride = document.getElementById("active-override").value;
+        saveAndRefresh("تم تحديث الرقم النشط");
+    }
+
+    function restoreDefaultPhone() {
+        appData.activeOverride = "default";
+        saveAndRefresh("تمت استعادة الرقم الافتراضي");
+    }
+
+    function lockDashboard() {
+        closeMarketerModal();
+        document.getElementById("pin-input").value = "";
+        document.getElementById("login-screen").style.display = "flex";
+        showToast("تم قفل اللوحة");
+    }
+
+    function exportBackupJson() {
+        const payload = {
+            exportedAt: new Date().toISOString(),
+            data: appData
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "belgian-store-backup.json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("تم تحميل النسخة الاحتياطية");
+    }
+
+    function triggerBackupImport() {
+        const input = document.getElementById("backup-file-input");
+        if (input) input.click();
+    }
+
+    function handleBackupFile(e) {
+        const file = e.target && e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+            try {
+                const parsed = JSON.parse(String(reader.result || "{}"));
+                const candidate = (parsed && parsed.data && Array.isArray(parsed.data.marketers))
+                    ? parsed.data
+                    : (parsed && Array.isArray(parsed.marketers) ? parsed : null);
+                if (!candidate) {
+                    showToast("ملف النسخة الاحتياطية غير صالح");
+                    return;
+                }
+                appData = mergeAppData(candidate);
+                updateTakeoverStatus();
+                saveAndRefresh("تم استيراد النسخة الاحتياطية");
+            } catch (err) {
+                showToast("تعذر قراءة ملف JSON");
+            } finally {
+                e.target.value = "";
+            }
+        };
+        reader.readAsText(file, "utf-8");
+    }
+
+    function resetEmbeddedData() {
+        if (!confirm("سيتم تحميل نسخة احتياطية ثم مسح التعديلات المحفوظة وإرجاع البيانات المدمجة. هل تريد المتابعة؟")) return;
+        exportBackupJson();
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        appData = cloneInitialData();
+        closeMarketerModal();
+        initApp();
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (e) {}
+        showToast("تمت استعادة القيم المدمجة");
+    }
+
+    function addMarketer() {
+        const name = document.getElementById("new-name").value.trim();
+        const code = document.getElementById("new-code").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+        const country = document.getElementById("new-country").value;
+        const rawPhone = document.getElementById("new-phone").value;
+
+        if (!name || !code || !rawPhone) {
+            showToast("يرجى تعبئة جميع حقول المسوق");
+            return;
+        }
+        if (appData.marketers.some(m => m.code === code)) {
+            showToast("كود الاختصار مستخدم بالفعل");
+            return;
+        }
+
+        const notes = document.getElementById("new-notes").value.trim();
+        const fullPhone = cleanPhoneNumber(country, rawPhone);
+        if (fullPhone.length < 10 || fullPhone.length > 15) {
+            showToast("تحقق من طول الرقم الدولي");
+            return;
+        }
+        const dup = appData.marketers.find(m => m.phone === fullPhone);
+        if (dup) {
+            showToast(`تنبيه: الرقم مكرر مع ${dup.name}`);
+        }
+        appData.marketers.push({ name, code, phone: fullPhone, notes });
+
+        document.getElementById("new-name").value = "";
+        document.getElementById("new-code").value = "";
+        document.getElementById("new-phone").value = "";
+        document.getElementById("new-notes").value = "";
+
+        saveAndRefresh(`تمت إضافة ${name}`);
+    }
+
+    function openMarketerModal(code) {
+        if (!code) return;
+        const marketer = appData.marketers.find(m => m.code === code);
+        if (!marketer) return;
+
+        currentSelectedCode = code;
+        document.getElementById("m-name").textContent = marketer.name;
+        document.getElementById("m-code").textContent = marketer.code;
+        document.getElementById("m-phone").textContent = marketer.phone;
+        document.getElementById("m-link").textContent = buildMarketerFullUrl(marketer.code);
+        document.getElementById("m-notes").textContent = marketer.notes || "لا توجد ملاحظة";
+
+        cancelEditMode();
+        document.getElementById("marketer-modal").classList.add("active");
+    }
+
+    function closeMarketerModal() {
+        document.getElementById("marketer-modal").classList.remove("active");
+        document.getElementById("marketers-dropdown").value = "";
+        currentSelectedCode = null;
+    }
+
+    function copyMarketerLink() {
+        const link = document.getElementById("m-link").textContent;
+        copyText(link, "تم نسخ الرابط الكامل");
+    }
+
+    function testMarketerLink() {
+        const link = document.getElementById("m-link").textContent;
+        window.open(link, "_blank", "noopener");
+    }
+
+    function enableEditMode() {
+        const marketer = appData.marketers.find(m => m.code === currentSelectedCode);
+        if (!marketer) return;
+        document.getElementById("edit-name").value = marketer.name;
+        document.getElementById("edit-code").value = marketer.code;
+        document.getElementById("edit-phone").value = marketer.phone;
+        document.getElementById("edit-notes").value = marketer.notes || "";
+        document.getElementById("modal-view-mode").style.display = "none";
+        document.getElementById("modal-edit-mode").style.display = "block";
+    }
+
+    function cancelEditMode() {
+        document.getElementById("modal-view-mode").style.display = "block";
+        document.getElementById("modal-edit-mode").style.display = "none";
+    }
+
+    function saveMarketerEdit() {
+        const newName = document.getElementById("edit-name").value.trim();
+        const newCode = document.getElementById("edit-code").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+        const newPhone = document.getElementById("edit-phone").value.replace(/\D/g, "");
+        const newNotes = document.getElementById("edit-notes").value.trim();
+
+        if (!newName || !newCode || !newPhone) {
+            showToast("يرجى تعبئة جميع الحقول");
+            return;
+        }
+        if (newCode !== currentSelectedCode && appData.marketers.some(m => m.code === newCode)) {
+            showToast("هذا الكود مستخدم بالفعل");
+            return;
+        }
+
+        if (newPhone.length < 10 || newPhone.length > 15) {
+            showToast("تحقق من طول الرقم الدولي");
+            return;
+        }
+        const dupEdit = appData.marketers.find(m => m.code !== currentSelectedCode && m.phone === newPhone);
+        if (dupEdit) {
+            showToast(`تنبيه: الرقم مكرر مع ${dupEdit.name}`);
+        }
+        const idx = appData.marketers.findIndex(m => m.code === currentSelectedCode);
+        if (idx !== -1) {
+            if (appData.activeOverride === currentSelectedCode) appData.activeOverride = newCode;
+            if (appData.tempTakeover && appData.tempTakeover.code === currentSelectedCode) {
+                appData.tempTakeover.code = newCode;
+            }
+            appData.marketers[idx] = { name: newName, code: newCode, phone: newPhone, notes: newNotes };
+            updateTakeoverStatus();
+            saveAndRefresh("تم تحديث بيانات المسوق");
+            openMarketerModal(newCode);
+        }
+    }
+
+    function deleteMarketer() {
+        if (!confirm("هل أنت متأكد من حذف هذا المسوق؟")) return;
+        appData.marketers = appData.marketers.filter(m => m.code !== currentSelectedCode);
+        if (appData.activeOverride === currentSelectedCode) appData.activeOverride = "default";
+        if (appData.tempTakeover && appData.tempTakeover.code === currentSelectedCode) {
+            appData.tempTakeover = { enabled: false, code: "", originalPhone: "", originalNotes: "" };
+        }
+        closeMarketerModal();
+        updateTakeoverStatus();
+        saveAndRefresh("تم حذف المسوق");
+    }
+
+    function updateTakeoverStatus() {
+        const el = document.getElementById("takeover-status");
+        if (!el) return;
+        const t = appData.tempTakeover;
+        if (t && t.enabled && t.code) {
+            const m = appData.marketers.find(x => x.code === t.code);
+            const name = m ? m.name : t.code;
+            el.textContent = `تحويل نشط: ${name} (${t.code}) محوّل إلى رقمك (الأصلي: ${t.originalPhone})`;
+        } else {
+            el.textContent = "لا يوجد تحويل نشط لمسوق حالياً";
+        }
+    }
+
+    function takeoverMarketerPhone() {
+        const mgrRaw = document.getElementById("manager-phone").value || appData.managerPhone || appData.defaultPhone;
+        const mgrPhone = String(mgrRaw || "").replace(/\D/g, "");
+        if (mgrPhone.length < 10 || mgrPhone.length > 15) {
+            showToast("أدخل رقمك الدولي الصحيح أولاً");
+            return;
+        }
+        const code = document.getElementById("takeover-marketer").value;
+        if (!code) {
+            showToast("اختر المسوق الذي تريد التحويل بدلاً منه");
+            return;
+        }
+        const idx = appData.marketers.findIndex(m => m.code === code);
+        if (idx === -1) return;
+
+        const m = appData.marketers[idx];
+        const prevTakeover = appData.tempTakeover;
+        let swappedFromName = "";
+        if (prevTakeover && prevTakeover.enabled && prevTakeover.code && prevTakeover.code !== code) {
+            const prevIdx = appData.marketers.findIndex(x => x.code === prevTakeover.code);
+            if (prevIdx !== -1 && prevTakeover.originalPhone) {
+                swappedFromName = appData.marketers[prevIdx].name || prevTakeover.code;
+                appData.marketers[prevIdx].phone = prevTakeover.originalPhone;
+                appData.marketers[prevIdx].notes = (typeof prevTakeover.originalNotes === "string")
+                    ? prevTakeover.originalNotes
+                    : (appData.marketers[prevIdx].notes || "").replace(/\s*\[محوّل مؤقتاً للمدير - الأصلي: [^\]]+\]/g, "").trim();
+            }
+        }
+
+        const originalPhone = (prevTakeover && prevTakeover.enabled && prevTakeover.code === code && prevTakeover.originalPhone)
+            ? prevTakeover.originalPhone
+            : m.phone;
+        const baseNotes = (m.notes || "").replace(/\s*\[محوّل مؤقتاً للمدير - الأصلي: [^\]]+\]/g, "").trim();
+        const taggedNotes = baseNotes ? `${baseNotes} [محوّل مؤقتاً للمدير - الأصلي: ${originalPhone}]` : `[محوّل مؤقتاً للمدير - الأصلي: ${originalPhone}]`;
+
+        appData.managerPhone = mgrPhone;
+        appData.marketers[idx] = Object.assign({}, m, { phone: mgrPhone, notes: taggedNotes });
+        appData.tempTakeover = {
+            enabled: true,
+            code: code,
+            originalPhone: originalPhone,
+            originalNotes: baseNotes
+        };
+
+        updateTakeoverStatus();
+        setSyncReminder(true);
+        const toastMsg = swappedFromName
+            ? `تم إرجاع ${swappedFromName} وتحويل ${m.name} إلى رقمك`
+            : `تم تحويل ${m.name} إلى رقمك — انسخ config.js`;
+        saveAndRefresh(toastMsg);
+    }
+
+    function restoreTakeoverMarketer() {
+        const t = appData.tempTakeover;
+        const selectedCode = (t && t.enabled && t.code) ? t.code : document.getElementById("takeover-marketer").value;
+        if (!selectedCode) {
+            showToast("لا يوجد مسوق محوّل لإرجاع رقمه");
+            return;
+        }
+        const idx = appData.marketers.findIndex(m => m.code === selectedCode);
+        if (idx === -1) return;
+
+        const m = appData.marketers[idx];
+        let restoredPhone = (t && t.code === selectedCode && t.originalPhone) ? t.originalPhone : "";
+        if (!restoredPhone) {
+            const match = (m.notes || "").match(/الأصلي:\s*(\d{10,15})/);
+            if (match) restoredPhone = match[1];
+        }
+        if (!restoredPhone) {
+            showToast("لم يُعثر على الرقم الأصلي لهذا المسوق");
+            return;
+        }
+
+        const cleanNotes = (t && t.code === selectedCode && typeof t.originalNotes === "string")
+            ? t.originalNotes
+            : (m.notes || "").replace(/\s*\[محوّل مؤقتاً للمدير - الأصلي: [^\]]+\]/g, "").trim();
+
+        appData.marketers[idx] = Object.assign({}, m, { phone: restoredPhone, notes: cleanNotes });
+        if (t && t.code === selectedCode) {
+            appData.tempTakeover = { enabled: false, code: "", originalPhone: "", originalNotes: "" };
+        }
+
+        updateTakeoverStatus();
+        setSyncReminder(true);
+        saveAndRefresh(`تمت استعادة رقم ${m.name} — انسخ config.js`);
+    }
+
+    function buildConfigObject() {
+        const hasTakeover = Boolean(
+            appData.tempTakeover &&
+            appData.tempTakeover.enabled &&
+            appData.tempTakeover.code
+        );
+        const managerFallback = (appData.managerPhone || appData.defaultPhone || "").replace(/\D/g, "");
+
+        let activeNumber = hasTakeover && managerFallback
+            ? managerFallback
+            : appData.defaultPhone;
+
+        if (appData.activeOverride !== "default") {
+            const m = appData.marketers.find(x => x.code === appData.activeOverride);
+            if (m) activeNumber = m.phone;
+        }
+
+        const marketersMap = {};
+        const marketersNames = {};
+        appData.marketers.forEach(m => {
+            marketersMap[m.code] = m.phone;
+            marketersNames[m.code] = m.name || "";
+        });
+
+        return {
+            storeUrl: normalizeStoreUrl(appData.storeUrl),
+            defaultPhone: appData.defaultPhone,
+            activePhone: activeNumber,
+            activeOverride: appData.activeOverride,
+            tempTakeoverActive: hasTakeover,
+            marketers: marketersMap,
+            marketersNames: marketersNames
+        };
+    }
+
+    function generateExportCode() {
+        const cfg = buildConfigObject();
+        const fmtEl = document.getElementById("export-format");
+        const fmt = fmtEl ? fmtEl.value : "js";
+        const jsonText = JSON.stringify(cfg, null, 2);
+
+        if (fmt === "json") {
+            document.getElementById("export-code").value = jsonText;
+        } else {
+            document.getElementById("export-code").value = `window.BELGIAN_CONFIG = ${jsonText};`;
+        }
+
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        document.getElementById("export-stamp").textContent = `محدث ${hh}:${mm}`;
+    }
+
+    function setSyncReminder(needsSync) {
+        const el = document.getElementById("sync-reminder");
+        if (el) el.style.display = needsSync ? "block" : "none";
+    }
+
+    function copyConfigJsDirect() {
+        const cfg = buildConfigObject();
+        const code = `window.BELGIAN_CONFIG = ${JSON.stringify(cfg, null, 2)};`;
+        setSyncReminder(false);
+        copyText(code, "تم نسخ config.js — حدّثه بجانب صفحة الهبوط");
+    }
+
+    function copySideFileCode() {
+        const fmtEl = document.getElementById("export-format");
+        const filename = (fmtEl && fmtEl.value === "json") ? "config.json" : "config.js";
+        const code = document.getElementById("export-code").value;
+        setSyncReminder(false);
+        copyText(code, `تم نسخ كود ${filename}`);
+    }
+
+    function downloadConfigFile() {
+        const fmtEl = document.getElementById("export-format");
+        const fmt = fmtEl ? fmtEl.value : "js";
+        const text = document.getElementById("export-code").value;
+        const mime = fmt === "json" ? "application/json;charset=utf-8" : "application/javascript;charset=utf-8";
+        const filename = fmt === "json" ? "config.json" : "config.js";
+
+        const blob = new Blob([text], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        setSyncReminder(false);
+        showToast(`تم تحميل ${filename}`);
+    }
+
+    function saveAndRefresh(msg) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (e) {}
+        renderDropdowns();
+        updateStatusIndicator();
+        generateExportCode();
+        if (msg) showToast(msg);
+    }
+
+    function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+        } else {
+            fallbackCopy(text, successMsg);
+        }
+    }
+
+    function fallbackCopy(text, successMsg) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+            document.execCommand("copy");
+            showToast(successMsg);
+        } catch (e) {
+            showToast("تعذر النسخ تلقائياً");
+        }
+        document.body.removeChild(ta);
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById("toast");
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2300);
+    }
+</script>
+
+</body>
+</html>
