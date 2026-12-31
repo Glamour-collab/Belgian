@@ -47,10 +47,6 @@
       try { if (store) store.setItem(key, val); } catch (e) {}
     }
 
-    function safeStorageRemove(store, key) {
-      try { if (store) store.removeItem(key); } catch (e) {}
-    }
-
     function captureTtclid() {
       try {
         const params = new URLSearchParams(window.location.search);
@@ -68,18 +64,15 @@
       }
     }
 
-    /* قراءة ref من الرابط الحالي فقط، ومسح أي تخزين قديم عالق */
     function getPersistedRef() {
       try {
-        safeStorageRemove(window.localStorage, "gb_ref");
-        safeStorageRemove(window.sessionStorage, "gb_ref");
-
         const params = new URLSearchParams(window.location.search);
         const urlRef = (params.get("ref") || "").trim().toLowerCase();
-        if (!urlRef || ["direct", "reset", "none", "clear"].includes(urlRef)) {
-          return "";
+        if (urlRef) {
+          safeStorageSet(window.localStorage, "gb_ref", urlRef);
+          return urlRef;
         }
-        return urlRef;
+        return (safeStorageGet(window.localStorage, "gb_ref") || "").trim().toLowerCase();
       } catch (e) {
         return "";
       }
@@ -655,26 +648,14 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
     (function () {
       "use strict";
 
-      /* 1. الإعدادات الافتراضية (Fallback) */
-      const FALLBACK_CONFIG = {
-        storeUrl: "https://belgianstore.online",
-        defaultPhone: "972567938099",
-        activePhone: "972567938099",
-        activeOverride: "default",
-        tempTakeoverActive: false,
-        marketers: {
-          "as": "972567845326",
-          "so": "970567031881",
-          "de": "972567341418",
-          "ad": "972567728417"
-        },
-        marketersNames: {
-          "as": "أسماء",
-          "so": "سوما",
-          "de": "ضياء",
-          "ad": "abudeyaa"
-        }
+      /* 1. جدول المسوقين والرقم الافتراضي الأساسي للمتجر */
+      const marketers = {
+        "as": "972567845326",   // أسماء (asmaa)
+        "so": "970567031881",   // سوما (soma)
+        "de": "972567341418",   // ضياء (deyaa)
+        "ad": "972567728417"    // abudeyaa
       };
+      const defaultPhone = "972567938099";
 
       const CONFIG = {
         redirectDelayMs: 350,
@@ -724,82 +705,15 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
       const utmCampaign = getPersistedParam("utm_campaign", false);
       const utmContent = getPersistedParam("utm_content", false);
 
-      function normalizeConfig(raw) {
-        const src = raw && typeof raw === "object" ? raw : {};
-        return {
-          storeUrl: src.storeUrl || FALLBACK_CONFIG.storeUrl,
-          defaultPhone: String(src.defaultPhone || FALLBACK_CONFIG.defaultPhone),
-          activePhone: String(src.activePhone || src.defaultPhone || FALLBACK_CONFIG.activePhone),
-          activeOverride: String(src.activeOverride || FALLBACK_CONFIG.activeOverride).toLowerCase(),
-          tempTakeoverActive: Boolean(src.tempTakeoverActive),
-          marketers: Object.assign({}, FALLBACK_CONFIG.marketers, src.marketers || {}),
-          marketersNames: Object.assign({}, FALLBACK_CONFIG.marketersNames, src.marketersNames || {})
-        };
+      let targetPhone = defaultPhone;
+      let displayCode = "";
+      let activeMarketerCode = "direct";
+
+      if (marketerCode && marketers[marketerCode]) {
+        targetPhone = marketers[marketerCode];
+        displayCode = `(${marketerCode})`;
+        activeMarketerCode = marketerCode;
       }
-
-      const legacyWindowConfig = window["Window"] && window["Window"].BELGIAN_CONFIG;
-      let activeConfig = normalizeConfig(window.BELGIAN_CONFIG || legacyWindowConfig);
-
-      let routingState = {
-        targetPhone: activeConfig.defaultPhone,
-        displayCode: "",
-        activeMarketerCode: "direct",
-        mainWhatsAppUrl: "",
-        stickyWhatsAppUrl: ""
-      };
-
-      const waLinks = document.querySelectorAll(".wa-link");
-
-      function computeRouting(cfg) {
-        let phone = cfg.activePhone || cfg.defaultPhone;
-        let displayCode = "";
-        let activeCode = "direct";
-
-        const forceOwner =
-          cfg.tempTakeoverActive === true ||
-          cfg.activeOverride === "default" ||
-          cfg.activeOverride === "owner" ||
-          cfg.activeOverride === "me";
-
-        if (!forceOwner && marketerCode && cfg.marketers[marketerCode]) {
-          phone = cfg.marketers[marketerCode];
-          displayCode = `(${marketerCode})`;
-          activeCode = marketerCode;
-        } else if (marketerCode) {
-          displayCode = `(${marketerCode})`;
-        }
-
-        const cleanPhone = String(phone).replace(/[^0-9]/g, "");
-        const mainRawMessage = `مرحبًا، شاهدت إعلانكم على TikTok وأود معرفة المزيد. ${displayCode}`.trim();
-        const stickyRawMessage = `مرحبًا فريق Glamour Beauty، لدي استفسار بخصوص منتجاتكم والأسعار المتاحة، أرجو تزويدي بالتفاصيل. ${displayCode}`.trim();
-
-        routingState = {
-          targetPhone: cleanPhone,
-          displayCode: displayCode,
-          activeMarketerCode: activeCode,
-          mainWhatsAppUrl: `https://wa.me/${cleanPhone}?text=${encodeURIComponent(mainRawMessage)}`,
-          stickyWhatsAppUrl: `https://wa.me/${cleanPhone}?text=${encodeURIComponent(stickyRawMessage)}`
-        };
-
-        for (let i = 0; i < waLinks.length; i++) {
-          const ctaSource = waLinks[i].getAttribute("data-cta") || "main_whatsapp_button";
-          waLinks[i].href = ctaSource === "sticky_whatsapp_button"
-            ? routingState.stickyWhatsAppUrl
-            : routingState.mainWhatsAppUrl;
-        }
-      }
-
-      computeRouting(activeConfig);
-
-      /* قراءة config.json وتحديث المسار فوراً */
-      fetch("./config.json?v=" + Date.now(), { cache: "no-store" })
-        .then(function (res) { return res.ok ? res.json() : null; })
-        .then(function (jsonCfg) {
-          if (!jsonCfg) return;
-          activeConfig = normalizeConfig(Object.assign({}, activeConfig, jsonCfg));
-          computeRouting(activeConfig);
-        })
-        .catch(function () {});
 
       /* إرسال الحدث للمتصفح (Pixel) والسيرفر (CAPI) بنفس الـ event_id لمنع التكرار */
       function trackDualEvent(eventName, extraParams) {
@@ -828,7 +742,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
           sendServerEvent(eventName, eventId, payload, {
             external_id: hashedExternalId,
             ttp: getCookieValue("_ttp"),
-            ref: routingState.activeMarketerCode
+            ref: activeMarketerCode
           });
         }
       }
@@ -844,13 +758,26 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         }
         if (!vcAlreadyFired) {
           trackDualEvent("ViewContent", {
-            marketer_code: routingState.activeMarketerCode
+            marketer_code: activeMarketerCode
           });
           safeStorageSet(session, "gb_vc_fired", "1");
         }
       });
 
-      /* 6. استجابة بصرية لحظية وتأمين إرسال التحويلات */
+      /* 6. بناء روابط واتساب المخصصة لكل زر */
+      const cleanPhone = targetPhone.replace(/[^0-9]/g, "");
+
+      const mainRawMessage = `مرحبًا، شاهدت إعلانكم على TikTok وأود معرفة المزيد. ${displayCode}`.trim();
+      const mainWhatsAppUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(mainRawMessage)}`;
+
+      const stickyRawMessage = `مرحبًا فريق Glamour Beauty، لدي استفسار بخصوص منتجاتكم والأسعار المتاحة، أرجو تزويدي بالتفاصيل. ${displayCode}`.trim();
+      const stickyWhatsAppUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(stickyRawMessage)}`;
+
+      function getUrlForCta(ctaSource) {
+        return ctaSource === "sticky_whatsapp_button" ? stickyWhatsAppUrl : mainWhatsAppUrl;
+      }
+
+      /* 7. استجابة بصرية لحظية وتأمين إرسال التحويلات */
       let lastConversionTime = 0;
       let isRedirecting = false;
 
@@ -875,9 +802,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
       function handleConversionClick(e) {
         const btn = e.currentTarget;
         const sourceName = btn.getAttribute("data-cta") || "main_whatsapp_button";
-        const targetUrl = sourceName === "sticky_whatsapp_button"
-          ? routingState.stickyWhatsAppUrl
-          : routingState.mainWhatsAppUrl;
+        const targetUrl = getUrlForCta(sourceName);
         const now = Date.now();
 
         if (now - lastConversionTime < CONFIG.clickCooldownMs) {
@@ -893,7 +818,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         setButtonLabel(btn, "جاري تحويلك إلى واتساب...");
 
         const eventParams = {
-          marketer_code: routingState.activeMarketerCode,
+          marketer_code: activeMarketerCode,
           source: sourceName
         };
         if (ttclid) eventParams.ttclid = ttclid;
@@ -912,12 +837,15 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         }, CONFIG.redirectDelayMs);
       }
 
-      /* 7. ربط الأزرار */
+      /* 8. ربط الأزرار */
+      const waLinks = document.querySelectorAll(".wa-link");
       for (let i = 0; i < waLinks.length; i++) {
+        const ctaSource = waLinks[i].getAttribute("data-cta") || "main_whatsapp_button";
+        waLinks[i].href = getUrlForCta(ctaSource);
         waLinks[i].addEventListener("click", handleConversionClick);
       }
 
-      /* 8. إغلاق نوافذ السياسات عند النقر خارجها */
+      /* 9. إغلاق نوافذ السياسات عند النقر خارجها */
       const dialogs = document.querySelectorAll("dialog.policy-modal");
       for (let d = 0; d < dialogs.length; d++) {
         dialogs[d].addEventListener("click", function (e) {
@@ -927,7 +855,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         });
       }
 
-      /* 9. ظهور الشريط السفلي الذكي عند التمرير */
+      /* 10. ظهور الشريط السفلي الذكي عند التمرير */
       const mainBtn = document.getElementById("mainWhatsappBtn");
       const fixedBar = document.getElementById("fixedContactBar");
       if (mainBtn && fixedBar && "IntersectionObserver" in window) {
@@ -943,7 +871,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         fixedBar.classList.add("is-visible");
       }
 
-      /* 10. إعادة تهيئة الأزرار عند الرجوع من تطبيق واتساب */
+      /* 11. إعادة تهيئة الأزرار عند الرجوع من تطبيق واتساب */
       window.addEventListener("pageshow", function (event) {
         if (event.persisted) {
           isRedirecting = false;
