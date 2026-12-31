@@ -1,0 +1,18 @@
+window.BELGIAN_CONFIG = {
+  "storeUrl": "https://belgianstore.online",
+  "defaultPhone": "972567938099",
+  "activePhone": "972567938099",
+  "activeOverride": "default",
+  "marketers": {
+    "as": "972567845326",
+    "so": "972567938099",
+    "de": "972567341418",
+    "ad": "972567728417"
+  },
+  "marketersNames": {
+    "as": "أسماء",
+    "so": "سوما",
+    "de": "ضياء",
+    "ad": "abudeyaa"
+  }
+};
