@@ -47,6 +47,10 @@
       try { if (store) store.setItem(key, val); } catch (e) {}
     }
 
+    function safeStorageRemove(store, key) {
+      try { if (store) store.removeItem(key); } catch (e) {}
+    }
+
     function captureTtclid() {
       try {
         const params = new URLSearchParams(window.location.search);
@@ -64,15 +68,18 @@
       }
     }
 
+    /* قراءة ref من الرابط الحالي فقط، ومسح أي تخزين قديم عالق */
     function getPersistedRef() {
       try {
+        safeStorageRemove(window.localStorage, "gb_ref");
+        safeStorageRemove(window.sessionStorage, "gb_ref");
+
         const params = new URLSearchParams(window.location.search);
         const urlRef = (params.get("ref") || "").trim().toLowerCase();
-        if (urlRef) {
-          safeStorageSet(window.localStorage, "gb_ref", urlRef);
-          return urlRef;
+        if (!urlRef || ["direct", "reset", "none", "clear"].includes(urlRef)) {
+          return "";
         }
-        return (safeStorageGet(window.localStorage, "gb_ref") || "").trim().toLowerCase();
+        return urlRef;
       } catch (e) {
         return "";
       }
