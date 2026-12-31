@@ -1,8 +1,8 @@
 window.BELGIAN_CONFIG = {
   "storeUrl": "https://belgianstore.online",
   "defaultPhone": "972567938099",
-  "activePhone": "972567938099",
-  "activeOverride": "default",
+  "activePhone": "970567031881",
+  "activeOverride": "so",
   "tempTakeoverActive": false,
   "marketers": {
     "as": "972567845326",
