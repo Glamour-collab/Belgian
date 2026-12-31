@@ -4,8 +4,8 @@ window.BELGIAN_CONFIG = {
   "activePhone": "972567938099",
   "activeOverride": "default",
   "marketers": {
-    "as": "972567845326",
-    "so": "972567938099",
+    "as": "972567938099",
+    "so": "970567031881",
     "de": "972567341418",
     "mo": "972567728417"
   },
