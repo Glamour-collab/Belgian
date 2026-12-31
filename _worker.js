@@ -75,12 +75,21 @@ export default {
           return jsonResponse({ success: false, error: "Invalid JSON" }, 400);
         }
 
-        const accessToken = env.TIKTOK_ACCESS_TOKEN;
-        const pixelCode = env.TIKTOK_PIXEL_ID || "DBORA73C77U0SUQ3RGEG";
+        const accessToken = String(env.TIKTOK_ACCESS_TOKEN || "").trim();
+        const pixelCode = String(
+          env.TIKTOK_PIXEL_ID || "DBORA73C77U0SUQ3RGEG"
+        ).trim();
 
         if (!accessToken) {
           return jsonResponse(
             { success: false, error: "Missing TIKTOK_ACCESS_TOKEN" },
+            500
+          );
+        }
+
+        if (!pixelCode) {
+          return jsonResponse(
+            { success: false, error: "Missing TIKTOK_PIXEL_ID" },
             500
           );
         }
@@ -189,7 +198,8 @@ export default {
           }
         }
 
-        const eventId = String(body.event_id || "").trim() || crypto.randomUUID();
+        const eventId =
+          String(body.event_id || "").trim() || crypto.randomUUID();
         const eventData = {
           event: eventName,
           event_time: Math.floor(Date.now() / 1000),
@@ -207,8 +217,9 @@ export default {
           data: [eventData],
         };
 
-        if (body.test_event_code) {
-          payload.test_event_code = String(body.test_event_code).trim();
+        const testCode = String(body.test_event_code || "").trim();
+        if (testCode) {
+          payload.test_event_code = testCode;
         }
 
         const tiktokResponse = await fetch(
@@ -217,6 +228,9 @@ export default {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "POST, OPTIONS",
+              "Access-Control-Allow-Headers": "Content-Type",
               "Access-Token": accessToken,
             },
             body: JSON.stringify(payload),
@@ -240,7 +254,14 @@ export default {
         }
 
         if (!tiktokResponse.ok || (result.code && result.code !== 0)) {
-          return jsonResponse({ success: false, error: result }, 502);
+          return jsonResponse(
+            {
+              success: false,
+              error: result,
+              http_status: tiktokResponse.status,
+            },
+            502
+          );
         }
 
         return jsonResponse(
